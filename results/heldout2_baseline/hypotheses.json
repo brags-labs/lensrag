@@ -1,0 +1,28 @@
+{
+  "answer_level": [
+    {
+      "tier": "L",
+      "method": "rag_topk",
+      "scope": "global",
+      "n": 23,
+      "exact_match": 0.21739130434782608,
+      "set_f1": 0.3705685618729097,
+      "interval_coverage": NaN,
+      "n_interval": 0,
+      "tokens": 3169.521739130435,
+      "latency_s": 30.30501841707155
+    },
+    {
+      "tier": "L",
+      "method": "rag_topk",
+      "scope": "local",
+      "n": 30,
+      "exact_match": 0.9666666666666667,
+      "set_f1": 0.9666666666666667,
+      "interval_coverage": NaN,
+      "n_interval": 0,
+      "tokens": 1889.9,
+      "latency_s": 14.744499729364177
+    }
+  ]
+}

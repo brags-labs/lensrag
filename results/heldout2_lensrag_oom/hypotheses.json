@@ -1,0 +1,16 @@
+{
+  "answer_level": [
+    {
+      "tier": "L",
+      "method": "lensrag",
+      "scope": "local",
+      "n": 11,
+      "exact_match": 1.0,
+      "set_f1": 1.0,
+      "interval_coverage": NaN,
+      "n_interval": 0,
+      "tokens": 554.1818181818181,
+      "latency_s": 9.81192404194735
+    }
+  ]
+}
