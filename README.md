@@ -19,9 +19,11 @@ All runs use local open-source models (Qwen2.5-14B via Ollama, BGE-M3 embeddings
 | Global exact match, 32 **held-out** questions | **0.656** | 0.188 |
 | Local exact match, 8 held-out questions | 6/8 | 8/8 |
 | Median latency per answer (held-out) | 6.0 s | 7.3 s |
+| Global exact match, 23 questions in **held-out set 2** (after a planner fix) | **0.609** | 0.217 |
+| Local exact match, 30 questions in held-out set 2 | **30/30** | 29/30 |
 
 - **H1 (standard RAG is worse on global questions): supported.** Standard RAG answers every local question but only 24–28% of global ones. Long-context prompting holds the whole small tier but only 12–19% of the needed evidence on the larger tiers.
-- **H2 (LensRAG is better on global questions without losing local accuracy): partly supported.** The global gain holds on held-out questions (19 wins, 4 losses, p = 0.0013), but LensRAG missed 2 of 8 held-out local questions, so the local condition fails. The development scores overstate accuracy, because the method was tuned on those questions.
+- **H2 (LensRAG is better on global questions without losing local accuracy): supported on the second held-out set.** On the first held-out set the global gain held (19 wins, 4 losses, p = 0.0013), but LensRAG missed 2 of 8 local questions, so the local condition failed. Both misses came from one planner rule, which read "how many parking spaces does the Chennai office have?" as a count of offices. After fixing it and freezing the code again, a second held-out set of 53 new questions gives 0.609 against 0.217 on global questions (12 wins, 3 losses, p = 0.018) and 30 of 30 local questions against 29 of 30, so the local condition holds. The development scores overstate accuracy, because the method was tuned on those questions.
 - **H3 (checks flag most incomplete or conflicting answers): not supported.** The completeness flag catches 27–33% of incomplete retrievals. The index-time conflict scan finds 2 of 10 planted conflicts.
 
 Most of the accuracy gain comes from reading facts once at index time, from tables, labelled record fields and document metadata, and computing answers in code. Better retrieval alone roughly doubled the evidence reaching the model but did not raise exact match.
@@ -53,7 +55,7 @@ pip install -r requirements.txt
 
 For the local model stack (Ollama, Qwen2.5, BGE-M3, the BGE reranker, spaCy, NLI and sentiment models), follow [`docs/LOCAL_MODELS.md`](docs/LOCAL_MODELS.md). Claude or an OpenAI-compatible endpoint can be used instead: set `ANTHROPIC_API_KEY`, or `OPENAI_API_KEY` / `OPENAI_BASE_URL`, in your own shell.
 
-Run the tests (157):
+Run the tests (159):
 
 ```bash
 python -m unittest discover -s tests
@@ -112,6 +114,20 @@ LENSRAG_FAST=1 LENSRAG_GOLD_FILE=data/heldout/questions_heldout.jsonl python -m 
 
 `LENSRAG_GOLD_FILE` selects the question file. It is the only change to the harness since the freeze.
 
+### Second held-out set
+
+The first held-out set exposed one planner fault: a "how many X does <one entity> have" question was planned as a count of entities, which cost both missed local questions. The first set had then been seen, so the fix was scored on a new set:
+
+1. The fix was committed with tests and the code frozen again, at git tag `heldout2-frozen`. The planner output for the 89 development questions is unchanged.
+2. The same generator drew 53 questions with a new seed (20261205): 30 local and 23 global, none repeating a development or first-set question (`data/heldout/questions_heldout_v2.jsonl`, SHA-256 `51156b9b…dce930`).
+3. The set was committed before any run, and each system was run once, with the PyTorch models on the CPU (`LENSRAG_TORCH_DEVICE=cpu`). A first attempt that ran them on the GPU beside the 14B model failed with out-of-memory errors and is kept in `results/heldout2_lensrag_oom/`.
+
+```bash
+LENSRAG_FAST=1 LENSRAG_TORCH_DEVICE=cpu LENSRAG_GOLD_FILE=data/heldout/questions_heldout_v2.jsonl python -m lensrag.cli answers --tier L --index-dir artifacts/index_L_bge-m3 --methods lensrag --llm-stack local-qwen-14b --output results/heldout2_lensrag
+```
+
+Three of LensRAG's nine global misses (K031, K032, K038) are questions whose gold answer leaves out the Netherlands without the question saying so. Without them, global exact match is 0.700 against 0.200.
+
 ## Conflict scan (H3)
 
 `lensrag/conflict_scan.py` compares numeric table facts across documents at index time. It flags:
@@ -136,6 +152,8 @@ PYTHONPATH=. python scripts/score_conflict_scan.py --judge-stack local-qwen-14b
 | `results/fast_run_v3/`, `fast_run_v3_repeat/` | **Final fast profile** on the development questions, run twice |
 | `results/baseline_bge_14b/` | Standard RAG with the same 14B model and BGE-M3 retrieval |
 | `results/heldout_lensrag/`, `heldout_baseline/` | **Held-out** runs (40 questions, frozen code) |
+| `results/heldout2_lensrag/`, `heldout2_baseline/` | **Second held-out set** runs (53 questions, code at `heldout2-frozen`) |
+| `results/heldout2_lensrag_oom/` | The aborted first attempt at the second held-out run (GPU out of memory) |
 | `results/review_fixes_dev/` | Development rerun after the post-freeze code-review fixes (same scores) |
 | `results/conflict_scan/` | Conflict-scan flags and scores |
 | `results/archive/` | Earlier retrieval runs (TF-IDF, MiniLM, BGE-M3 calibration) |
@@ -168,6 +186,6 @@ Further guides:
 ## Limitations
 
 - The corpus is synthetic and template-generated, so its phrasing is more regular than real documents. Index-time parsing relies on Markdown tables, bold field labels and YAML front matter.
-- The held-out questions share the development templates. Accuracy on new phrasings may be lower.
+- Both held-out sets share the development templates. Accuracy on new phrasings may be lower.
 - Values stated only in prose, conflicts and free-text opinions still need passage retrieval, which is slower and less accurate.
 - No GlobalRAG-style baseline was run, and long context was compared only at the retrieval level.

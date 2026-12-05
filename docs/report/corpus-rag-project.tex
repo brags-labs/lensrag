@@ -197,7 +197,11 @@ loss, $p<10^{-11}$), keeps all single-passage questions correct, and answers
 same token cost. These are development scores. On 40 held-out questions
 written after the code was frozen, global exact match falls to 66\% against
 19\% for standard RAG (19 wins, 4 losses, $p=0.001$), and LensRAG misses 2 of
-8 single-passage questions that standard RAG answers. The corpus, gold
+8 single-passage questions that standard RAG answers. Both misses came from
+one planner rule. After fixing it and freezing the code again, a second
+held-out set of 53 new questions gives 61\% against 22\% on corpus-level
+questions ($p=0.018$) and 30 of 30 single-passage questions against 29 of 30,
+so LensRAG is no worse on local questions. The corpus, gold
 answers and a tested implementation will be released with the paper.
 
 \vspace{1em}
@@ -612,7 +616,9 @@ baselines, without reducing accuracy on local questions.
   0.83 against 0.24 for standard RAG with the same local 14B model, with a
   median of 5 seconds per answer (Chapter~\ref{ch:results}). These are
   development scores. On a held-out set of 40 new questions, scored once
-  with the code frozen, global exact match is 0.66 against 0.19.
+  with the code frozen, global exact match is 0.66 against 0.19. On a second
+  held-out set of 53 questions, scored after a fix and a second freeze, it is
+  0.61 against 0.22, with all 30 local questions correct.
   \item \textbf{Practitioner guidance:} recommendations on when global
   questions need more than standard RAG, and which strategy suits which
   question type.
@@ -1503,6 +1509,27 @@ once without changes to the method. The procedure was:
 The held-out questions use the same templates as the development questions,
 so they test new entities and values rather than new phrasings.
 
+\paragraph{Second held-out set.}
+The first held-out set showed a fault in one planner rule
+(Section~\ref{sec:findings}), and it had too few local questions (8) to test
+non-inferiority with any power. Because the first set had now been seen, it
+could not be reused after a fix. The procedure was repeated with a new set:
+\begin{itemize}
+  \item The fix was committed with tests, and the code frozen again (git tag
+  \texttt{heldout2-frozen}). The planner output for all 89 development
+  questions is unchanged by the fix.
+  \item The same generator, with a new seed (20261205), drew 53 questions:
+  30 local (20 country policy values and 10 office facts) and 23 global
+  (count 7, extremum 3, rank, theme, version difference, temporal and
+  comparison 2 each, filter, aggregate and sentiment shift 1 each). No
+  question repeats a development question or a question of the first set.
+  Nine questions that have no slot to vary, and that the first set already
+  asks, were dropped rather than redrawn, which is why the global part is
+  smaller.
+  \item The set was committed (SHA-256 \texttt{51156b9b\ldots dce930}) before
+  any system was run on it, and each system was run once.
+\end{itemize}
+
 \paragraph{Metrics.}
 \begin{itemize}
   \item \emph{Retrieval:} evidence-document recall, precision and F1, context
@@ -1613,6 +1640,17 @@ next to the results in \path{run_config.json} and
   A held-out set confirmed this: global exact match fell from 0.831 to 0.656.
   The held-out questions were written by the same author with the same
   templates, after the code was frozen.
+  \item \emph{A fix between the two held-out sets.} The planner rule fixed
+  after the first held-out set was found by looking at that set's failures.
+  The first set's results are therefore reported for the code as it was, and
+  the fix is scored only on the second set, which was generated after the
+  second freeze.
+  \item \emph{An aborted run.} The first attempt at the second held-out run
+  ran the embedding model on the GPU beside the 14B model and failed with
+  out-of-memory errors on 42 of 53 questions, before any answer was
+  produced for them; the baseline did not start. Both systems were then run
+  in full with the PyTorch models on the CPU. The aborted run is kept in
+  \texttt{results/heldout2\_lensrag\_oom/}.
   \item \emph{Variation between runs.} LLM outputs vary between runs. The
   first answer runs were generated once, at low temperature (0--0.1). The
   fast profile was run twice: the runs agree on 87 of 89 questions. Serving
@@ -1640,8 +1678,9 @@ next to the results in \path{run_config.json} and
   tier L), which limits statistical power.
   \item Each question type has only 2--16 questions, so per-type results are
   descriptive.
-  \item The held-out set has 40 questions, 8 of them local, so the local
-  comparison has little power in either direction.
+  \item The first held-out set has 40 questions, 8 of them local, so its
+  local comparison has little power in either direction. The second set has
+  30 local questions, but only 23 global ones.
 \end{itemize}
 
 \chapter{Implementation}
@@ -1658,7 +1697,7 @@ LensRAG is a Python 3.13 package with the following layout:
   \item \texttt{lensrag/full/}: the LLM pipeline, providers, model routing
   and the local components;
   \item \texttt{lensrag/domains/}: YAML domain configurations;
-  \item \texttt{tests/}: 157 unit tests;
+  \item \texttt{tests/}: 159 unit tests;
   \item \texttt{RUN\_EXPERIMENT.sh}: runs the whole experiment.
 \end{itemize}
 
@@ -2014,9 +2053,72 @@ The held-out misses fall into a few groups:
   countries listed instead of the two added in version 2.0.
   \item \emph{eNPS} (H020): ``unknown'' after 113 seconds.
 \end{itemize}
-H2 is therefore \textbf{supported for global questions} on held-out data,
-with a smaller effect than on the development set, and \textbf{not supported
-as stated}, because the local non-inferiority condition fails.
+On the first held-out set, H2 is therefore \textbf{supported for global
+questions}, with a smaller effect than on the development set, and \textbf{not
+supported as stated}, because the local non-inferiority condition fails.
+
+\paragraph{The fix and a second held-out set.}
+Both local misses had one cause. The rule-based planner read any question
+starting ``how many'' without a unit word as a count of entities, so ``How
+many parking spaces does the Chennai office have?'' counted the offices in
+scope and answered 1. A question that names exactly one entity, does not ask
+about entities in the plural or about record logs, and states no condition
+or year is now planned as a lookup. The rule names no question or entity,
+and it leaves the plan of every development question unchanged. Because the
+fix was found by looking at the first held-out set, it was scored on a second
+set generated after a second freeze (Section~\ref{sec:eval}, 53
+questions, 30 of them local). Table~\ref{tab:heldout2} gives the result.
+\begin{itemize}
+  \item \emph{Local.} LensRAG answers all 30 local questions, standard RAG
+  29. All 30 were answered from the table-fact index, including the 10 office
+  facts. Standard RAG's miss (K015) is a formatting slip: it answered ``375''
+  for 37.5 hours. Counted as correct, the difference is 0. Either way the
+  lower bound of the interval (0.000) is above $-0.05$, so the
+  non-inferiority condition holds.
+  \item \emph{Global.} Exact match is 0.609 against 0.217: 12 wins, 3
+  losses, one-sided sign test $p=0.018$, set F1 0.709 against 0.371. Three of
+  the nine misses (K031, K032, K038) are questions whose gold answer leaves
+  out the Netherlands, whose sick pay is salary continuation rather than a
+  day count, without the question saying so; LensRAG counted the Dutch row.
+  This is the same flaw as H021 in the first set. Without these three,
+  exact match is 0.700 against 0.200 (12 wins, 2 losses, $p=0.006$).
+  \item \emph{Other misses:} an office extremum answered with the country
+  (K039, India for Bengaluru); a ticket ranking that fell to passage
+  retrieval (K042); exit-reason counts read over too few records (K046); one
+  extra country in a version difference (K047); a temporal question answered
+  ``unsupported'' (K050); and a sentiment-shift share computed over the wrong
+  field (K053).
+  \item \emph{Paths and latency.} The table-fact index answered 39
+  questions (exact match 0.87), record fields 11 (0.82) and passage retrieval
+  3 (0.33). The median is 6.7\,s per answer against 17.4\,s for standard
+  RAG, with both systems' PyTorch models on the CPU; 50 of 53 answers came
+  within 45\,s, the slowest in 276\,s.
+\end{itemize}
+H2 is therefore \textbf{supported on the second held-out set}: LensRAG is
+better on global questions and no worse on local ones. Taken with the first
+set, the global gain holds on both sets of unseen questions (0.66 and 0.61
+against 0.19 and 0.22), and the local condition holds once the planner fault
+is fixed.
+
+\begin{table}[htbp]
+\centering\small
+\caption{H2 on the second held-out set (53 questions): exact match, LensRAG
+(fast profile) minus standard RAG with the same 14B model and BGE-M3
+retrieval, paired by question. One run each, code frozen at
+\texttt{heldout2-frozen} before the questions were generated.}
+\label{tab:heldout2}
+\begin{tabular}{@{}lrrrrlrrr@{}}
+\toprule
+Scope & $n$ & LensRAG & Std RAG & Diff & 95\% CI & Wins & Losses & $p$ \\
+\midrule
+Global & 23 & 0.609 & 0.217 & 0.391 & [0.087, 0.696] & 12 & 3 & 0.018 \\
+Global, without 3 flawed$^\ast$ & 20 & 0.700 & 0.200 & 0.500 & -- & 12 & 2 & 0.006 \\
+Local & 30 & 1.000 & 0.967 & 0.033 & [0.000, 0.100] & 1 & 0 & 0.500 \\
+\bottomrule
+\end{tabular}
+
+\smallskip\footnotesize $^\ast$ K031, K032 and K038, whose gold answers leave out the Netherlands.
+\end{table}
 
 \begin{table}[htbp]
 \centering\small
@@ -2368,10 +2470,13 @@ code can count, rank and filter exactly. The LLM's job shrank to choosing
 what to compute, and even that choice is checked against the question before
 it runs. With the same 14B model, this raised global exact match from 0.24
 for standard RAG to 0.83--0.85, at the same token cost and a lower median
-latency. On held-out questions the gain was smaller (0.66 against 0.19), and
-the misses were concentrated where the structures were thinnest: office
-handbook rows not linked to their office, and question types with few
-development examples.
+latency. On held-out questions the gain was smaller (0.66 and 0.61 against
+0.19 and 0.22 on two sets), and the misses were concentrated where the
+structures were thinnest: office facts answered at the wrong level, values
+that the gold answer excludes without saying so, and question types with few
+development examples. The first held-out set also showed how a single planner
+rule can cost local accuracy; fixed, the second set's 30 local questions were
+all answered correctly.
 
 The remaining errors sit where this structure ends: values stated only in
 prose, conflicts between documents, and opinions that must be inferred from
@@ -2431,8 +2536,9 @@ regular.
   \item \textbf{Development on the test set.} The final configuration was
   developed on the 89 questions it is scored on. On 40 held-out questions
   its global exact match is 0.656 rather than 0.831, and it misses 2 of 8
-  local questions. The held-out questions share the development templates,
-  so accuracy on new phrasings may be lower still.
+  local questions. After a planner fix, a second held-out set of 53
+  questions gives 0.609 global and 30 of 30 local. Both sets share the
+  development templates, so accuracy on new phrasings may be lower still.
   \item \textbf{Format dependence.} The table, record and catalogue parsers
   rely on Markdown tables, bold field labels and YAML front matter. Facts
   stated only in prose are not covered, and documents formatted differently
@@ -2506,9 +2612,12 @@ high-risk.
     standard RAG with the same 14B model, with 80 of 89 answers within 45
     seconds. These are development scores. On 40 held-out questions the
     figures are 0.66 against 0.19 (19 wins, 4 losses), with 6 of 8 local
-    questions correct against 8 of 8.
+    questions correct against 8 of 8. After a planner fix and a second
+    freeze, a second held-out set gives 0.61 against 0.22 (12 wins, 3
+    losses) and 30 of 30 local questions against 29 of 30, so H2 holds on
+    unseen questions.
   \end{itemize}
-  \item \textbf{Software.} An open, tested implementation (157 tests) with a
+  \item \textbf{Software.} An open, tested implementation (159 tests) with a
   one-command experiment.
 \end{itemize}
 
@@ -2516,10 +2625,10 @@ high-risk.
 \label{sec:future}
 
 \begin{enumerate}
-  \item Link office-handbook rows to their office in the fact table, and
-  fix the held-out failure groups (temporal questions, two-condition
-  filters, version additions), then score on a second, freshly written
-  held-out set with new phrasings, ideally written by someone else.
+  \item Answer office-level questions at the office rather than the country
+  level, and fix the remaining held-out failure groups (temporal questions,
+  two-condition filters, version additions), then score on a held-out set
+  with new phrasings, ideally written by someone else.
   \item Extend the fact index to values stated in prose, for example by
   extracting them once at index time with the LLM and checking each against
   its source sentence.

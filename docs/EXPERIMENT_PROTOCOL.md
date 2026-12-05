@@ -57,6 +57,13 @@ The fast profile was developed by tracing failures on the 89 development questio
 
 The held-out questions share the development templates, so they test new entities and values, not new phrasings. Code changes after the freeze (`results/review_fixes_dev/`) are checked on the development set only. The held-out results describe the frozen code.
 
+### Second held-out set
+The first held-out set failed the local non-inferiority condition (6 of 8), because of one planner rule. Since that set had been seen, the fix was scored on a new one:
+1. The fix (single-entity "how many" questions are lookups, not counts) was committed with tests, and the code frozen at git tag `heldout2-frozen`. It leaves the planner output for all 89 development questions unchanged.
+2. `scripts/make_heldout_questions.py --seed 20261205 --local-country 20 --local-office 10 --exclude data/heldout/questions_heldout.jsonl --qid-prefix K` generated 53 questions (30 local, 23 global). Questions already asked by the development set or the first held-out set are dropped, not redrawn.
+3. The set (`data/heldout/questions_heldout_v2.jsonl`) was committed before any run, and each system was run once with `LENSRAG_TORCH_DEVICE=cpu`.
+4. Result: global exact match 0.609 against 0.217 (12 wins, 3 losses, sign test p = 0.018); local 30/30 against 29/30, difference +0.033, 95% CI [0.000, 0.100], above the −0.05 margin, so non-inferiority holds.
+
 ## Statistical plan
 Use paired comparisons on the same question IDs. At the answer level, use an exact sign test on exact match, with a bootstrap 95% CI of the paired difference (2,000 resamples, seed 42). For local questions, use a non-inferiority check (LensRAG no worse than standard RAG). Report per-tier and local/global strata, mean and 95% bootstrap confidence interval (resample questions, not individual chunks), and paired Wilcoxon signed-rank or permutation tests for method differences. Correct multiple comparisons (Holm). Report effect sizes and raw N. Do not infer significance from aggregate means alone. Use at least 3 repeated runs for nondeterministic LLM systems; retrieval-only methods are deterministic except runtime noise.
 
