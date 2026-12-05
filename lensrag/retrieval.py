@@ -1,3 +1,13 @@
+"""Retrieval: the BM25 + semantic hybrid index, the coverage loop and the retrieval benchmark methods.
+
+- `BM25` and `HybridIndex` score chunks (their context-enriched text) by BM25 plus TF-IDF or dense
+  embeddings. A `where` predicate restricts a search to one scope before scoring, and `offset` pages
+  through results. The runtime's persistent index (`full/index.py`) reuses `BM25`.
+- `coverage_retrieve` is method step 5: it pages through every entity scope until no scope yields new
+  relevant evidence, judged by an LLM (runtime) or a cross-encoder (`CrossEncoderJudge`, benchmark).
+- `method_retrieve` runs one retrieval-level benchmark method: `bm25_topk`, `hybrid_topk` (standard
+  RAG), `lensrag` (planned, scoped, one page per scope) or `lensrag_rerank` (with the coverage loop).
+"""
 from __future__ import annotations
 import re, math, time
 from collections import Counter, defaultdict

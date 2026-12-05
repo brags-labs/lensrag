@@ -1,3 +1,34 @@
+"""The end-to-end LensRAG runtime: one question in, one checked, cited answer out.
+
+`LensRAGPipeline.ask` runs the method's steps 3-9 over a persisted index (steps 1-2, chunking and
+indexing, are `build` / `full/index.py`). Where each step lives:
+
+    Step 3  understand the question      _plan                (rules in planning.py; LLM fills gaps)
+    Step 4  decompose by entity          planning.build_scopes, one scope per country / office / version / period
+    Step 5  retrieve for coverage        retrieval.coverage_retrieve, judged by _llm_judge; _local_retrieve
+    Step 6  extract evidence records     _llm_judge (spans must be verbatim), validate_evidence_records
+    Step 7  compute, in one of 3 modes   exact: _compute, _fact_answer, _field_estimate, _catalogue_answer
+                                         estimated: _estimate (sample, label, interval)
+                                         generated: _map + _synthesise (map-reduce, agreement across runs)
+    Step 8  verify                       _verify, _number_check, disclosures, uncertainty_report
+    Step 9  write the answer             _template (in code) or _write + _finalize (LLM)
+
+Most questions never read passages at question time. Three structures built once when the index is
+loaded answer them in code, and `ask` tries them first:
+
+    fact table          every Markdown table row (facts.py)                          -> _fact_answer
+    record fields       labelled fields of tickets, grievances, exits, surveys       -> _field_estimate
+                        (records.py), plus a cached sentiment label per opinion record
+    document catalogue  one metadata row per document (doc_catalogue.py)             -> _catalogue_answer
+
+In each, the LLM only maps the question to a small query (which attribute, which filters), and code
+checks that query against the question before running it. A path that can't answer returns None and
+the next one is tried; passage retrieval is the fallback.
+
+`PipelineConfig` holds every setting; `fast_config` is the low-latency profile used for the final
+results (rule-based planning, answers written in code, no LLM verify call).
+"""
+
 from __future__ import annotations
 import os
 from dataclasses import dataclass
@@ -178,6 +209,31 @@ class LensRAGPipeline:
         return pipe
 
     def ask(self, question: str):
+        """Answer one question. Plans it, picks the first answer path that covers it, verifies, writes.
+
+        Answer paths, tried in this order (the first that returns a result wins):
+
+          1. fact table         table facts read at load time (`_fact_answer`); exact
+          2. record fields      every record in scope, read from its fields (`_field_estimate`); exact.
+                                Only for questions about record logs (plan.doc_types)
+          3. document catalogue which documents exist (`_catalogue_answer`); exact
+          4. sampling           record-log questions the fields can't express: sample, label with the
+                                LLM, estimate with 95% intervals (`_estimate`, Mode B); themes add
+                                grounded synthesis on top (`_synthesise`, Mode C)
+          5. local search       a local question with a reranker configured: hybrid search, rerank,
+                                LLM extract (`_local_retrieve`)
+          6. coverage loop      everything else: per-scope retrieval until no new relevant evidence,
+                                LLM judge + extract, then code computes (`_compute`) or map-reduce
+                                for themes (`_map`, `_synthesise`)
+
+        The answer is then written (in code by `_template` when something was computed and
+        `template_answers` is on, else by the LLM), verified (`_verify`: coverage, conflicts,
+        version flags, claim support, uncertainty) and finalised with its disclosures.
+
+        Returns a dict: the answer, the plan, which path answered (`answer_source`, `adaptive_retrieval`),
+        the computed result, estimate or insights, the evidence records and retrieved chunks, the
+        verification report and the latency.
+        """
         if not self.llm:
             raise RuntimeError(
                 "Query answering requires an LLM: set ANTHROPIC_API_KEY (Claude) or OPENAI_API_KEY and load with use_llm=True."
@@ -407,6 +463,7 @@ class LensRAGPipeline:
         """Judge a page of passages for one scope in a single LLM call, extracting records if asked."""
 
         def judge(scope, items):
+            """Judge one scope's page of passages in one call; keep relevant ones with verbatim-span records."""
             passages = [
                 {
                     "index": i,
@@ -1303,6 +1360,10 @@ class LensRAGPipeline:
         return estimate, records, sampled
 
     def _records(self):
+        """Record logs parsed into field records once per pipeline: (all records, {chunk_id: records}).
+
+        Applies the cached index-time sentiment labels (`record_labels.json`) when they exist.
+        """
         if getattr(self, "_record_index", None) is None:
             from ..records import build_records
 
@@ -1670,6 +1731,12 @@ class LensRAGPipeline:
         return [{"applies": True, "value": round(p, 4), "evidence_span": c.text[:120]} for c, p in zip(batch, probs)]
 
     def _label(self, question, kind, scope_label, batch, run):
+        """Mode B labelling: one LLM call labels a batch of sampled records for the question.
+
+        `kind` is what to label (flag, number, category or sentiment). `run` > 0 samples at
+        temperature 1, so repeated passes are independent and their disagreement measures label
+        uncertainty. Returns one dict per record, in batch order ({} when the model skipped it).
+        """
         what = {
             "flag": "value is true or false: whether the record meets the question's condition",
             "number": "value is the number the question asks about for this record (a JSON number), or null",
@@ -1783,6 +1850,7 @@ class LensRAGPipeline:
 
     # --- step 9 helpers -------------------------------------------------------------------
     def _generate_local(self, q, hits):
+        """Local answer written by the LLM from the retrieved passages only, with [doc_id] citations."""
         evidence = [
             {
                 "doc_id": c.doc_id,
@@ -1801,6 +1869,10 @@ class LensRAGPipeline:
         )
 
     def _write(self, q, plan, mode, records, aggregate, estimate, synthesis, flags):
+        """Step 9 draft by the LLM from the computed results, labelled [exact] / [estimated] / [generated].
+
+        Used when `template_answers` is off or nothing was computed for `_template` to write.
+        """
         return _role(self.llm, "answer").text(
             "Write the answer from the computed results only; they are authoritative. Label every statement: "
             "[exact] for results computed from all the evidence, [estimated] for sampled estimates (always give the "
@@ -1825,6 +1897,14 @@ class LensRAGPipeline:
 
     # --- step 8: verification ---------------------------------------------------------------
     def _verify(self, q, plan, scopes, answer, records, flags, estimate=None, synthesis=None):
+        """Step 8: check the answer before it is returned.
+
+        coverage            every expected scope has evidence (skipped when every record was read)
+        conflicts           same entity and attribute stated with different values
+        version_resolution  superseded, pending and conflicting values found by `resolve_versions`
+        claim_support       LLM judge (skipped in the fast profile) and NLI per answer sentence
+        uncertainty         estimates carry intervals; insights carry support and citations
+        """
         # every record in scope read from its fields, or one row per document: coverage is not partial
         whole = (estimate or {}).get("kind") == "fields" or any(r.get("scope") == "catalogue" for r in records)
         expected = [s.label for s in scopes] if plan.qtype != "local" and not whole else []
@@ -1872,6 +1952,7 @@ class LensRAGPipeline:
         return {"unsupported_numbers": unsupported, "ok": not unsupported}
 
     def _finalize(self, q, answer, records, verification):
+        """Step 9 final pass by the LLM: keep labels and citations, disclose what verification found."""
         return _role(self.llm, "answer").text(
             "Produce the final answer with concise citations [doc_id]. Keep each statement's [exact], [estimated] or "
             "[generated] label and its interval or support. Explicitly disclose incomplete coverage, conflicts, "

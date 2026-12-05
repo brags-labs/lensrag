@@ -315,6 +315,11 @@ def answer_from_aggregate(result, fmt):
 
 
 def _to_format(llm, question, fmt, result):
+    """A LensRAG result in the gold answer format, for scoring.
+
+    Computed results (fact table, catalogue, estimates) are converted in code; only a free-text
+    answer is converted by the LLM, which is told not to change its content.
+    """
     if result.get("answer_source") in ("fact table", "document catalogue"):
         pred = answer_from_aggregate(result, fmt)
         if pred is not None:
