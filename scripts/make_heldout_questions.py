@@ -14,6 +14,15 @@ Only fields the corpus documents show are asked about (ticket sentiment, for exa
 in the ledger and is not used).
 
     python scripts/make_heldout_questions.py [--corpus data/extracted/bragslabs_corpus] [--seed 20261128]
+
+The second held-out set (code frozen at git tag `heldout2-frozen`) was made with a new seed, more
+local questions and no question repeated from the development set or the first held-out set:
+
+    python scripts/make_heldout_questions.py --seed 20261205 --local-country 20 --local-office 10 \
+        --exclude data/heldout/questions_heldout.jsonl --qid-prefix K --out data/heldout/questions_heldout_v2.jsonl
+
+A question an excluded set already asks is dropped, not redrawn, so fixed questions (those with no
+slot to vary) appear only in the first set.
 """
 import argparse, json, os, random, sys
 from collections import Counter
@@ -23,6 +32,10 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--corpus", default="data/extracted/bragslabs_corpus")
 ap.add_argument("--seed", type=int, default=20261128)
 ap.add_argument("--out", default="data/heldout/questions_heldout.jsonl")
+ap.add_argument("--local-country", type=int, default=6, help="local country-attribute lookups")
+ap.add_argument("--local-office", type=int, default=2, help="local office-fact lookups")
+ap.add_argument("--exclude", nargs="*", default=[], help="earlier question files whose questions must not repeat")
+ap.add_argument("--qid-prefix", default="H")
 a = ap.parse_args()
 
 sys.path.insert(0, os.path.join(a.corpus, "generator"))
@@ -35,6 +48,9 @@ L = lambda n: json.load(open(os.path.join(a.corpus, "ledger", n), encoding="utf-
 T, G, X, S = L("tickets.json"), L("grievances.json"), L("exit_notes.json"), L("survey_comments.json")
 dev = [json.loads(x) for x in open(os.path.join(a.corpus, "gold", "questions.jsonl"), encoding="utf-8") if x.strip()]
 DEV_TEXT = {q["question"].lower() for q in dev}
+EXCLUDED = [json.loads(x) for f in a.exclude for x in open(f, encoding="utf-8") if x.strip()]
+EXCLUDED_TEXT = {q["question"].lower() for q in EXCLUDED}
+DROPPED = []
 ADD_DOC = {c: f"POL-v3.0-CH{38 + i}" for i, c in enumerate(["US", "IN", "UK", "DE", "NL", "IE", "SG", "AE", "CA", "AU"])}
 ALL_ADD = [ADD_DOC[c] for c in COUNTRIES]
 Q = []
@@ -42,7 +58,10 @@ Q = []
 
 def add(qtype, question, answer, evidence, tier, notes=None, answer_format="value"):
     assert question.lower() not in DEV_TEXT, question
-    Q.append({"qid": f"H{len(Q) + 1:03d}", "type": qtype, "question": question, "answer": answer,
+    if question.lower() in EXCLUDED_TEXT or question.lower() in {q["question"].lower() for q in Q}:
+        DROPPED.append(question)
+        return
+    Q.append({"qid": f"{a.qid_prefix}{len(Q) + 1:03d}", "type": qtype, "question": question, "answer": answer,
               "answer_format": answer_format, "evidence_docs": evidence, "min_tier": tier, "notes": notes})
 
 
@@ -80,14 +99,23 @@ dev_local = {("DE", "annual_leave_days"), ("IN", "annual_leave_days"), ("UK", "p
              ("IE", "standard_weekly_hours"), ("AU", "partner_leave_weeks_full_pay"), ("SG", "notice_period_senior_days"),
              ("CA", "partner_leave_weeks_full_pay"), ("NL", "employer_retirement_contribution_pct"), ("AE", "paid_sick_days"),
              ("UK", "life_cover_multiple"), ("US", "public_holidays")}
-pairs = [(c, attr) for attr in POLICY for c in COUNTRIES if (c, attr) not in dev_local and not (c == "NL" and attr == "paid_sick_days")]
+# a pair an excluded set's local question already asks about (its country and attribute in the text)
+asked = lambda c, attr: any(q["type"] == "local" and CNAME[c] in q["question"]
+                            and (ATTR_LABEL[attr] in q["question"] or SHORT[attr][0] in q["question"]) for q in EXCLUDED)
+pairs = [(c, attr) for attr in POLICY for c in COUNTRIES if (c, attr) not in dev_local and not (c == "NL" and attr == "paid_sick_days")
+         and not asked(c, attr)]
 LOCAL_T = ["Under policy version 3.0, what is the {label} for employees in {country}?",
            "What {short} do employees in {country} get under the current policy (version 3.0)?",
            "In {country}, what is the {label} according to policy version 3.0?"]
-for c, attr in pick(pairs, 6):
+for c, attr in pick(pairs, a.local_country):
     t = R.choice(LOCAL_T)
     add("local", t.format(label=ATTR_LABEL[attr], short=SHORT[attr][0], country=CNAME[c]), POLICY[attr][c]["v3.0"], [ADD_DOC[c]], "S")
-for o, (field, i) in zip(pick(OFFICES, 2), pick([("floors", 5), ("parking spaces", 6)], 2)):
+if a.local_office == 2 and not EXCLUDED:   # the first set's draw, kept so it reproduces
+    office_facts = list(zip(pick(OFFICES, 2), pick([("floors", 5), ("parking spaces", 6)], 2)))
+else:
+    office_facts = pick([(o, f) for o in OFFICES for f in [("floors", 5), ("parking spaces", 6)]
+                         if f"how many {f[0]} does the bragslabs {o[1].lower()} office have?" not in EXCLUDED_TEXT], a.local_office)
+for o, (field, i) in office_facts:
     add("local", f"How many {field} does the BragsLabs {o[1]} office have?", o[i], [f"HB-{o[0]}"], "M")
 
 # ---------------- counts (7)
@@ -273,3 +301,5 @@ with open(a.out, "w", encoding="utf-8") as f:
     for q in Q:
         f.write(json.dumps(q, ensure_ascii=False) + "\n")
 print(len(Q), "questions", dict(Counter(q["type"] for q in Q)), "->", a.out)
+if DROPPED:
+    print(len(DROPPED), "dropped (already asked):", *DROPPED, sep="\n  ")
