@@ -79,6 +79,24 @@ class PlanningTests(unittest.TestCase):
         p = plan_query("How many office days a week must hybrid employees attend?", INV)
         self.assertEqual((p.qtype, len(build_scopes(p, INV))), ("local", 1))
 
+    def test_how_many_of_one_named_entity_is_a_lookup(self):
+        # 'how many <thing> does <one entity> have' asks for a stated value, not a count of entities
+        for q in ("How many parking spaces does the BragsLabs Berlin office have?",
+                  "How many floors does the Bengaluru office have?",
+                  "How many public holidays do employees in Germany get?"):
+            p = plan_query(q, INV)
+            self.assertEqual((p.qtype, p.operation), ("local", None), q)
+            self.assertEqual(len(build_scopes(p, INV)), 1, q)
+
+    def test_how_many_stays_a_count_when_it_counts(self):
+        counts = ("How many offices are there in India?",                        # entities in the plural
+                  "How many countries offer more than 20 days of annual leave?",  # a condition, no entity named
+                  "How many grievances were raised in Germany?",                  # records, not a stated value
+                  "How many offices in Germany have more than 3 floors?",         # entities and a condition
+                  "How many circulars did India receive in 2025?")                # a time window
+        for q in counts:
+            self.assertNotEqual(plan_query(q, INV).qtype, "local", q)
+
     def test_llm_overrides_win_when_valid(self):
         p = plan_query("Tell me about leave", INV, {"qtype": "rank", "k": 2, "direction": "asc"})
         self.assertEqual((p.qtype, p.operation, p.k, p.direction), ("rank", "rank", 2, "asc"))
