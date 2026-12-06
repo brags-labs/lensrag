@@ -370,10 +370,13 @@ We propose \emph{LensRAG} (Long-range ENriched Search for
 Retrieval-Augmented Generation). The method keeps the corpus as text and a vector
 index, as in standard RAG, and changes three things: what is embedded, how
 much is retrieved, and where the final computation happens. Unlike S-RAG
-\citep{koshorek2025srag}, it does not define a schema or load the corpus into
-a database at ingestion. The only structured data are short-lived evidence
-records created for a single query, each pointing to the passage it came
-from.
+\citep{koshorek2025srag}, it defines no schema and generates no SQL. The
+structure it uses comes from two places: evidence records extracted for a
+single query, and, in the implementation, the tables, labelled record fields
+and document metadata that the documents already state, read once at index
+time by generic patterns (Section~\ref{sec:architecture}). Every value in
+either keeps the passage it came from, and a question that this structure
+cannot express falls back to retrieval.
 
 \paragraph{Ingestion: context-enriched indexing.}
 Each document is parsed into a tree of chapters, sections and tables, so that
@@ -887,8 +890,9 @@ the schema to be defined and populated in advance. Summary-based methods such
 as GraphRAG suit thematic questions but lose exact values during
 summarisation. LensRAG takes elements of both: like StructRAG and
 \citet{han2026ragvsgraphrag}, it routes by query type; like GraphRAG, it uses
-map--reduce for theme and sentiment queries; but unlike S-RAG, it builds no
-schema or database over the corpus.
+map--reduce for theme and sentiment queries; but unlike S-RAG, it defines no
+schema and generates no SQL: the structure it builds at index time is read
+from the tables and labelled fields that the documents already contain.
 
 \subsection{Knowledge Refinement and Structured Reasoning}
 A relevant passage can still contain details that do not help answer the
@@ -1041,8 +1045,8 @@ requirements of this project. Five gaps stand out.
   answers usually build tables or a schema over the corpus in advance
   \citep{koshorek2025srag,lu2026corpusqa,patel2025lotus}, whereas schema-free
   methods compute less reliably. Few works obtain exact counts and rankings
-  from a plain text and vector index, with structure created only at query
-  time.
+  without a schema, from the structure that the documents themselves state
+  and from a plain text and vector index.
   \item \textbf{Context and scope at indexing.} Context-enriched embeddings
   \citep{gunther2024latechunking} and metadata-based partitioning
   \citep{maio2026olap,subedi2026dilution} have been studied separately,
@@ -1081,7 +1085,7 @@ PluriHopRAG \citep{sveistrys2025plurihop} & Exhaustive, recall-sensitive QA & Pe
 EG-RAG \citep{hong2026egrag} & Multi-document reasoning & NLI-based evidence graph (support/contradict) & Multi-document QA \\
 LOTUS \citep{patel2025lotus} & Bulk semantic analytics & Declarative semantic operators & Various \\
 \midrule
-\textbf{LensRAG (this project)} & Local and aggregation queries, incl.\ themes, sentiment and conflicts & Context-enriched, scoped embeddings; per-entity coverage retrieval; query-time extraction; computation in code or map--reduce; verification; no SQL & Enterprise HR policy (multi-country, multi-version) \\
+\textbf{LensRAG (this project)} & Local and aggregation queries, incl.\ themes, sentiment and conflicts & Context-enriched, scoped embeddings; per-entity coverage retrieval; index-time table and field parsing plus query-time extraction; computation in code or map--reduce; verification; no SQL & Enterprise HR policy (multi-country, multi-version) \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -1105,7 +1109,9 @@ evidence verification with conflict detection
 \citep{yan2024crag,hong2026egrag}. To our knowledge, the combination has not
 been evaluated on aggregation queries, and it differs from S-RAG
 \citep{koshorek2025srag} and database-style systems \citep{patel2025lotus} in
-that no schema or SQL database is built over the corpus, and from MARAG-R1
+that no schema is designed and no SQL is generated: the structure built over
+the corpus is read by generic patterns, every value keeps its source passage,
+and questions it cannot express fall back to retrieval. It differs from MARAG-R1
 \citep{luo2025maragr1} in that it requires no model training. Following
 \citet{lu2026corpusqa}, ground truth for aggregation queries is derived
 independently of the systems under test so that results are verifiable, and
