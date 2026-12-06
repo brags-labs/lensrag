@@ -890,7 +890,8 @@ This gives exact answers when the schema covers the question, but requires
 the schema to be defined and populated in advance. Summary-based methods such
 as GraphRAG suit thematic questions but lose exact values during
 summarisation. LensRAG takes elements of both: like StructRAG and
-\citet{han2026ragvsgraphrag}, it routes by query type; like GraphRAG, it uses
+\citet{han2026ragvsgraphrag}, it chooses its strategy per question, routing
+by query type; like GraphRAG, it uses
 map--reduce for theme and sentiment queries; but unlike S-RAG, it defines no
 schema and generates no SQL: the structure it builds at index time is read
 from the tables and labelled fields that the documents already contain.
@@ -1077,7 +1078,7 @@ its authors.}
 \textbf{Work} & \textbf{Target queries} & \textbf{How answers are computed} & \textbf{Corpus / domain} \\
 \midrule
 GraphRAG \citep{edge2024graphrag} & Global, thematic sense-making & Map--reduce over community summaries & Podcasts, news \\
-StructRAG \citep{li2025structrag} & Knowledge-intensive, scattered & Task-specific structures built at inference & General QA benchmarks \\
+StructRAG \citep{li2025structrag} & Knowledge-intensive, scattered & Task-specific structures built at inference & Loong (multi-document, 10K--250K tokens); podcasts \\
 S-RAG \citep{koshorek2025srag} & Aggregative questions & Schema built at ingestion; SQL queries & Aggregative QA datasets \\
 GlobalRAG \citep{luo2025globalrag} & Count, extremum, sort, top-$k$ & LLM filtering + symbolic aggregation & R\'esum\'es (GlobalQA) \\
 MARAG-R1 \citep{luo2025maragr1} & Corpus-level QA & RL-trained multi-tool retrieval agent & GlobalQA \\
