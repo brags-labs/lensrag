@@ -367,6 +367,27 @@ OPERATIONS = {"count": "count", "extremum": None, "rank": "rank", "filter": "fil
               "sentiment_shift": "map_reduce", "conflict": "conflict", "local": None}
 
 
+def is_single_entity_quantity(q: str, named: dict, doc_types, domain: Domain) -> bool:
+    """A 'how many X does <one entity> have' question: a value stated for one entity, not a count.
+
+    `detect_type` reads 'how many' as a count unless a unit follows ('how many days'), so
+    'how many parking spaces does the Chennai office have' would count the offices in scope
+    (one). It is a lookup when the question names exactly one entity, does not ask about entities
+    in the plural ('how many offices does India have') or about record logs ('how many tickets
+    were raised in India'), and states no condition ('more than 3').
+    """
+    ql = q.lower()
+    if not re.match(r"\s*how many\b", ql):
+        return False
+    if sum(len(v) for v in named.values()) != 1 or doc_types:
+        return False
+    nouns = "|".join(re.escape(n.lower()) for n in domain.entity_nouns) or "items"
+    if re.search(rf"\b({nouns})\b", ql) or parse_threshold(q)[0] is not None:
+        return False
+    # a stated time window ('in 2025', 'since 2024') makes it a count of events over time
+    return not re.search(r"\b(19|20)\d\d\b", ql)
+
+
 def plan_query(question: str, inventory=None, overrides: dict | None = None,
                domain: Domain | None = None) -> QueryPlan:
     """Rule-based plan; `overrides` (e.g. from an LLM) win for any field they set validly."""
@@ -378,6 +399,8 @@ def plan_query(question: str, inventory=None, overrides: dict | None = None,
     named, excluded, topics = parse_entities(q, inventory, domain)
     versions = parse_versions(q, domain.version_terms)
     doc_types = [t for t, p in domain.record_types.items() if re.search(p, ql)]
+    if qtype == "count" and is_single_entity_quantity(q, named, doc_types, domain):
+        qtype = "local"  # 'how many floors does the Austin office have?' asks for one value
     plan = QueryPlan(question=q, qtype=qtype, named=named, excluded=excluded, topics=topics,
                      versions=versions, periods=parse_periods(q), doc_types=doc_types,
                      include_superseded=bool(versions), direction=parse_direction(q), k=parse_k(q),
