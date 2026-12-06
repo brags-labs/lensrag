@@ -1,3 +1,13 @@
+"""Loading the corpus and cutting it into context-enriched chunks (method steps 1-2).
+
+- `ensure_extracted` unpacks the corpus ZIP once; `load_documents` reads one size tier (S, M or L) from
+  its manifest, and `load_folder` any folder of Markdown or text files. Front matter becomes document
+  metadata, mapped to generic roles (country, version, status, ...) by the domain config.
+- `chunk_document` splits a document on its headings, keeps each table whole, and prepends a header
+  with the document's title, section path, scope, version, dates and entities (`render_header`). The
+  header is indexed with the text, so a chunk such as "18 days" stays findable and attributable.
+- `load_gold` reads the evaluation questions (`LENSRAG_GOLD_FILE` selects a held-out file).
+"""
 from __future__ import annotations
 import os
 import json, re, zipfile, string
@@ -172,6 +182,12 @@ def _split_sections(text: str):
         yield " > ".join(stack), "\n".join(current).strip()
 
 def chunk_document(doc: Document, max_words=260, overlap_words=40, domain: Domain | None = None):
+    """Chunks of one document, each with its context header prepended in `enriched_text`.
+
+    A section up to `max_words` is one chunk. A longer one is packed paragraph by paragraph up to
+    `max_words`; a table is always its own chunk and is never split. Only non-table text longer than
+    1.5 x `max_words` is cut into fixed windows overlapping by `overlap_words`.
+    """
     domain=domain or load_domain()
     chunks=[]
     for section, text in _split_sections(doc.text):

@@ -1,3 +1,11 @@
+"""The retrieval-level experiment (H1, H2 at retrieval level, H3 completeness).
+
+For each corpus tier, `run_experiment` builds an index once and runs every gold question through each
+retrieval method: BM25 top-k, hybrid top-k (standard RAG), LensRAG and, with `rerank`, LensRAG with the
+coverage loop. Long-context baselines pack whole documents in corpus order into a 128k and a 1M window
+(`long_context_docs`). Gold evidence ids are read only after retrieval, to score recall, precision and
+F1. Writes metrics.csv, summary.csv and run_config.json to the output folder.
+"""
 from __future__ import annotations
 import json, re, time, platform
 from pathlib import Path
@@ -72,6 +80,13 @@ def tier_index(docs, tier, store_dir=None, semantic="tfidf", encoder=None, domai
 def run_experiment(zip_path, extract_dir, tiers=("S","M","L"), top_k=10, output=Path("results"), rerank=False,
                    store_dir=None, semantic="tfidf", embedding_model=DEFAULT_EMBEDDING_MODEL, judge_threshold=None,
                    domain="hr", long_context=True, judge_model="cross-encoder/ms-marco-MiniLM-L-6-v2"):
+    """Score every retrieval method on every eligible gold question of each tier.
+
+    Returns (per-question metrics, summary by tier and method, run configuration).
+
+    `semantic` picks the second scorer of the hybrid index (tfidf or dense with `embedding_model`).
+    `rerank` adds `lensrag_rerank`, whose coverage loop uses `judge_model` as the relevance judge.
+    """
     domain=load_domain(domain) if not isinstance(domain,Domain) else domain
     zip_path=Path(zip_path); extract_dir=Path(extract_dir); output=Path(output)
     output.mkdir(parents=True,exist_ok=True)

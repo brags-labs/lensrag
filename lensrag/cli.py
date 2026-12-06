@@ -1,3 +1,21 @@
+"""Command line: `python -m lensrag.cli <command>`.
+
+Experiments
+  run           retrieval-level benchmark over tiers S/M/L (BM25, standard RAG, long context, LensRAG)
+  answers       answer-level run: answer every gold question with each method and score it
+  hypotheses    H1-H3 tests from a results folder (hypotheses.md / .json)
+  report        retrieval report from a results folder
+  progress      progress of a running `answers` run
+
+Runtime
+  build-index   chunk the corpus and build the persistent BM25 + dense index (no LLM needed)
+  label-records label each opinion record's sentiment once, cached beside the index
+  ask           answer one question with the full pipeline
+
+Inspection and local models
+  inspect, entities          corpus manifest counts; the entity inventory
+  ollama-setup, local-check  create the 32k-context Ollama models; check the local stack is ready
+"""
 from __future__ import annotations
 import argparse, zipfile, json
 from pathlib import Path
@@ -6,6 +24,7 @@ from .experiment import run_experiment
 from .reporting import build_report
 
 def main():
+    """Parse the command line and run one command (see the module docstring for the list)."""
     ap=argparse.ArgumentParser(prog="lensrag",description="LensRAG: benchmark runner and question answering over a document corpus")
     sub=ap.add_subparsers(dest="cmd",required=True)
     sub.add_parser("inspect")
