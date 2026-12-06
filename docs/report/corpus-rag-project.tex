@@ -948,18 +948,19 @@ and supervised fine-tuning followed by reinforcement learning trains its
 decisions about which tools to invoke over multiple steps
 \citep{luo2025maragr1}. \citet{zhu2026aggbench} treat aggregation as a task in which the answer must
 be grounded in a fixed corpus and every qualifying entity must be found. Their
-benchmark, AGGBench, is drawn from finance reports and research papers and
-checked by human annotators, and their DFA baseline splits the work into
-three stages (resolving what the query refers to, filtering candidates, then
-aggregating), which finds more of the required evidence than RAG and agentic
-baselines. CorpusQA pushes the corpus size to 10 million tokens; its answers are
+benchmark, AGGBench, contains 498 queries over finance reports and research
+papers, with gold answers validated by human annotators. Evaluating 15
+methods across basic RAG, structured and schema-first approaches (including
+HippoRAG and LightRAG) and agentic frameworks, they find that all of them lose
+evidence coverage and undercount the qualifying entities, and that agentic
+methods with cheaper models can still outperform RAG-based ones. CorpusQA pushes the corpus size to 10 million tokens; its answers are
 produced by code rather than annotators, by turning documents into tables and
 running SQL over them \citep{lu2026corpusqa}. It also finds that long-context
 models lose accuracy quickly as the corpus grows. Together
 these works establish that aggregation queries are largely unsolved, and that
 completeness of evidence and exact computation are the central difficulties.
-LensRAG shares GlobalRAG's filter-then-compute design and DFA's emphasis on
-completeness; unlike MARAG-R1, it requires no model training, and it adds
+LensRAG shares GlobalRAG's filter-then-compute design and AGGBench's emphasis
+on completeness; unlike MARAG-R1, it requires no model training, and it adds
 context-enriched indexing and explicit verification.
 
 \subsection{LLM-Powered Analytics over Unstructured Documents}
@@ -969,8 +970,9 @@ semi-structured documents with LLMs \citep{arora2023evaporate}. LOTUS
 defines \emph{semantic operators}: relational operations such as filter,
 join, rank and aggregate whose conditions are written in natural language and
 evaluated by an LLM, so that they can be chained like database queries
-\citep{patel2025lotus}. Its authors note that RAG and Text-to-SQL suit only
-analyses whose evidence fits in one model call. DocETL optimises LLM document-processing
+\citep{patel2025lotus}. Its authors suggest that RAG and Text-to-SQL
+workflows could call semantic operators in place of plain search or SQL
+tools. DocETL optimises LLM document-processing
 pipelines through agent-driven rewrites \citep{shankar2025docetl}, and
 Palimpzest provides cost-aware declarative optimisation of such pipelines
 \citep{liu2025palimpzest}. Aryn combines layout-aware parsing with Luna, a
@@ -1017,7 +1019,7 @@ assesses the evidence passed to the generator: reranking and
 information-theoretic evaluation judge retrieved candidates, RankCoT and
 NeocorRAG refine how information is represented, and Self-RAG, CRAG and
 EG-RAG detect unreliable or conflicting evidence. Finally, aggregation-focused
-work (GlobalRAG, DFA, CorpusQA and database-style systems) shows that exact
+work (GlobalRAG, AGGBench, CorpusQA and database-style systems) shows that exact
 answers require exhaustive evidence and computation outside the LLM.
 
 These choices involve trade-offs. Hierarchies provide compact navigation but
@@ -1044,8 +1046,9 @@ requirements of this project. Five gaps stand out.
   aggregation queries over enterprise policy, where answers depend on
   jurisdiction, versioning, exceptions and cross-references between chapters.
   \item \textbf{Exact aggregation without SQL.} Methods that compute exact
-  answers usually build tables or a schema over the corpus in advance
-  \citep{koshorek2025srag,lu2026corpusqa,patel2025lotus}, whereas schema-free
+  answers usually work over tables, either a schema built over the corpus in
+  advance \citep{koshorek2025srag,lu2026corpusqa} or tables processed with
+  LLM-evaluated operators \citep{patel2025lotus}, whereas schema-free
   methods compute less reliably. Few works obtain exact counts and rankings
   without a schema, from the structure that the documents themselves state
   and from a plain text and vector index.
@@ -1082,10 +1085,10 @@ StructRAG \citep{li2025structrag} & Knowledge-intensive, scattered & Task-specif
 S-RAG \citep{koshorek2025srag} & Aggregative questions & Schema built at ingestion; SQL queries & Aggregative QA datasets \\
 GlobalRAG \citep{luo2025globalrag} & Count, extremum, sort, top-$k$ & LLM filtering + symbolic aggregation & R\'esum\'es (GlobalQA) \\
 MARAG-R1 \citep{luo2025maragr1} & Corpus-level QA & RL-trained multi-tool retrieval agent & GlobalQA \\
-DFA / AGGBench \citep{zhu2026aggbench} & Entity-level aggregation, completeness & Disambiguate--filter--aggregate agent & Finance reports, papers \\
-PluriHopRAG \citep{sveistrys2025plurihop} & Exhaustive, recall-sensitive QA & Per-document sub-questions + cross-encoder filter & Distractor-rich corpora \\
+AGGBench \citep{zhu2026aggbench} & Entity-level aggregation, completeness & Benchmark; compares RAG, schema-first and agentic methods & Finance reports, papers \\
+PluriHopRAG \citep{sveistrys2025plurihop} & Exhaustive, recall-sensitive QA & Per-document sub-questions + cross-encoder filter & Wind-industry reports (PluriHopWIND); Loong \\
 EG-RAG \citep{hong2026egrag} & Multi-document reasoning & NLI-based evidence graph (support/contradict) & Multi-document QA \\
-LOTUS \citep{patel2025lotus} & Bulk semantic analytics & Declarative semantic operators & Various \\
+LOTUS \citep{patel2025lotus} & Bulk semantic analytics & LLM-evaluated relational operators over tables & Fact-checking, biomedical, search \\
 \midrule
 \textbf{LensRAG (this project)} & Local and aggregation queries, incl.\ themes, sentiment and conflicts & Context-enriched, scoped embeddings; per-entity coverage retrieval; index-time table and field parsing plus query-time extraction; computation in code or map--reduce; verification; no SQL & Enterprise HR policy (multi-country, multi-version) \\
 \bottomrule
