@@ -656,7 +656,8 @@ LensRAG (Section~\ref{sec:approach}): how the corpus is organised and
 partitioned, how chunks are contextualised, how retrieval achieves coverage,
 how answers are aggregated, and how evidence is checked. The groups are not
 mutually exclusive, since several systems combine hierarchy, graph structure,
-retrieval control and evidence assessment. Section~\ref{sec:synthesis}
+retrieval control and evidence assessment. All 49 papers reviewed are listed
+in Appendix~\ref{app:papers}. Section~\ref{sec:synthesis}
 compares the groups, Section~\ref{sec:gap} identifies the gaps this project
 addresses, and Section~\ref{sec:positioning} positions the proposed method.
 
@@ -2725,6 +2726,80 @@ Member Five  & LLMOps, cost analysis, writing --- review \& editing \\
   \item Prompts and judge instructions included verbatim in the appendix.
   \item Human-annotation protocol and agreement statistics reported.
 \end{itemize}
+
+\chapter{Research Papers Reviewed}
+\label{app:papers}
+
+Table~\ref{tab:papers} lists the research papers reviewed for this report
+(Chapter~\ref{ch:related}), in alphabetical order of title. The year and venue
+are those of the version cited; \emph{Paper} links to the published version
+where one is available and to the arXiv preprint otherwise.
+
+{\small
+\begin{longtable}{@{}r >{\raggedright\arraybackslash}p{0.60\textwidth} c >{\raggedright\arraybackslash}p{0.13\textwidth} c@{}}
+\caption{Research papers reviewed for this report.}\label{tab:papers}\\
+\toprule
+\textbf{\#} & \textbf{Title} & \textbf{Year} & \textbf{Venue} & \textbf{Source} \\
+\midrule
+\endfirsthead
+\multicolumn{5}{@{}l}{\emph{Table~\ref{tab:papers}, continued}}\\
+\toprule
+\textbf{\#} & \textbf{Title} & \textbf{Year} & \textbf{Venue} & \textbf{Source} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+1 & \emph{Active Retrieval Augmented Generation} \citep{jiang2023flare} & 2023 & EMNLP & \href{https://arxiv.org/abs/2305.06983}{\textcolor{blue!60!black}{Paper}} \\
+2 & \emph{Agent-Enhanced Heterogeneous Graph {RAG} for Academic Question Answering} \citep{jia2026heterograph} & 2026 & WWW & \href{https://doi.org/10.1145/3774904.3792960}{\textcolor{blue!60!black}{Paper}} \\
+3 & \emph{Agentic Retrieval-Augmented Generation: A Survey on Agentic {RAG}} \citep{singh2025agenticrag} & 2025 & arXiv preprint & \href{https://arxiv.org/abs/2501.09136}{\textcolor{blue!60!black}{Paper}} \\
+4 & \emph{Benchmarking Aggregation Queries over Unstructured Text} \citep{zhu2026aggbench} & 2026 & EMNLP & \href{https://aclanthology.org/2026.emnlp-main.1026/}{\textcolor{blue!60!black}{Paper}} \\
+5 & \emph{{BGE M3-Embedding}: Multi-Lingual, Multi-Functionality, Multi-Granularity Text Embeddings Through Self-Knowledge Distillation} \citep{chen2024bgem3} & 2024 & arXiv preprint & \href{https://arxiv.org/abs/2402.03216}{\textcolor{blue!60!black}{Paper}} \\
+6 & \emph{Bridging {OLAP} and {RAG}: A Multidimensional Approach to the Design of Corpus Partitioning} \citep{maio2026olap} & 2026 & arXiv preprint & \href{https://arxiv.org/abs/2601.03748}{\textcolor{blue!60!black}{Paper}} \\
+7 & \emph{Chunking, Retrieval, and Re-ranking: An Empirical Evaluation of {RAG} Architectures for Policy Document Question Answering} \citep{maharjan2026chunking} & 2026 & arXiv preprint & \href{https://arxiv.org/abs/2601.15457}{\textcolor{blue!60!black}{Paper}} \\
+8 & \emph{{CorpusQA}: A 10 Million Token Benchmark for Corpus-Level Analysis and Reasoning} \citep{lu2026corpusqa} & 2026 & arXiv preprint & \href{https://arxiv.org/abs/2601.14952}{\textcolor{blue!60!black}{Paper}} \\
+9 & \emph{Corrective Retrieval Augmented Generation} \citep{yan2024crag} & 2024 & arXiv preprint & \href{https://arxiv.org/abs/2401.15884}{\textcolor{blue!60!black}{Paper}} \\
+10 & \emph{{CoT-RAG}: Integrating Chain of Thought and Retrieval-Augmented Generation to Enhance Reasoning in Large Language Models} \citep{li2025cotrag} & 2025 & Findings of EMNLP & \href{https://aclanthology.org/2025.findings-emnlp.168/}{\textcolor{blue!60!black}{Paper}} \\
+11 & \emph{{DocETL}: Agentic Query Rewriting and Evaluation for Complex Document Processing} \citep{shankar2025docetl} & 2025 & PVLDB & \href{https://arxiv.org/abs/2410.12189}{\textcolor{blue!60!black}{Paper}} \\
+12 & \emph{{EG-RAG}: Retrieval-Augmented Generation with Evidence Graph for Reliable Multi-Document Reasoning} \citep{hong2026egrag} & 2026 & AAMAS & \href{https://doi.org/10.65109/NJIG6104}{\textcolor{blue!60!black}{Paper}} \\
+13 & \emph{From Local to Global: A Graph {RAG} Approach to Query-Focused Summarization} \citep{edge2024graphrag} & 2024 & arXiv preprint & \href{https://arxiv.org/abs/2404.16130}{\textcolor{blue!60!black}{Paper}} \\
+14 & \emph{From {RAG} to Memory: Non-Parametric Continual Learning for Large Language Models} \citep{gutierrez2025hipporag2} & 2025 & arXiv preprint & \href{https://arxiv.org/abs/2502.14802}{\textcolor{blue!60!black}{Paper}} \\
+15 & \emph{Hierarchical Abstract Tree for Cross-Document Retrieval Augmented Generation} \citep{zhao2026psirag} & 2026 & ICML & \href{https://proceedings.mlr.press/v306/zhao26bk.html}{\textcolor{blue!60!black}{Paper}} \\
+16 & \emph{Hierarchical Retrieval-Augmented Generation Model with Rethink for Multi-hop Question Answering} \citep{zhang2024hirag} & 2024 & arXiv preprint & \href{https://arxiv.org/abs/2408.11875}{\textcolor{blue!60!black}{Paper}} \\
+17 & \emph{{HippoRAG}: Neurobiologically Inspired Long-Term Memory for Large Language Models} \citep{gutierrez2024hipporag} & 2024 & NeurIPS & \href{https://arxiv.org/abs/2405.14831}{\textcolor{blue!60!black}{Paper}} \\
+18 & \emph{Interleaving Retrieval with Chain-of-Thought Reasoning for Knowledge-Intensive Multi-Step Questions} \citep{trivedi2023ircot} & 2023 & ACL & \href{https://arxiv.org/abs/2212.10509}{\textcolor{blue!60!black}{Paper}} \\
+19 & \emph{Knowledge Graph Prompting for Multi-Document Question Answering} \citep{wang2024kgp} & 2024 & AAAI & \href{https://doi.org/10.1609/aaai.v38i17.29889}{\textcolor{blue!60!black}{Paper}} \\
+20 & \emph{Language Models Enable Simple Systems for Generating Structured Views of Heterogeneous Data Lakes} \citep{arora2023evaporate} & 2023 & PVLDB & \href{https://arxiv.org/abs/2304.09433}{\textcolor{blue!60!black}{Paper}} \\
+21 & \emph{Late Chunking: Contextual Chunk Embeddings Using Long-Context Embedding Models} \citep{gunther2024latechunking} & 2024 & arXiv preprint & \href{https://arxiv.org/abs/2409.04701}{\textcolor{blue!60!black}{Paper}} \\
+22 & \emph{{LeanRAG}: Knowledge-Graph-Based Generation with Semantic Aggregation and Hierarchical Retrieval} \citep{zhang2026leanrag} & 2026 & AAAI & \href{https://ojs.aaai.org/index.php/AAAI/article/view/40789}{\textcolor{blue!60!black}{Paper}} \\
+23 & \emph{{LightRAG}: Simple and Fast Retrieval-Augmented Generation} \citep{guo2024lightrag} & 2024 & arXiv preprint & \href{https://arxiv.org/abs/2410.05779}{\textcolor{blue!60!black}{Paper}} \\
+24 & \emph{Lost in the Middle: How Language Models Use Long Contexts} \citep{liu2024lostmiddle} & 2024 & TACL & \href{https://arxiv.org/abs/2307.03172}{\textcolor{blue!60!black}{Paper}} \\
+25 & \emph{{MARAG-R1}: Beyond Single Retriever via Reinforcement-Learned Multi-Tool Agentic Retrieval} \citep{luo2025maragr1} & 2025 & arXiv preprint & \href{https://arxiv.org/abs/2510.27569}{\textcolor{blue!60!black}{Paper}} \\
+26 & \emph{{NeocorRAG}: Less Irrelevant Information, More Explicit Evidence, and More Effective Recall via Evidence Chains} \citep{peng2026neocorrag} & 2026 & WWW & \href{https://doi.org/10.1145/3774904.3792093}{\textcolor{blue!60!black}{Paper}} \\
+27 & \emph{Palimpzest: Optimizing {AI}-Powered Analytics with Declarative Query Processing} \citep{liu2025palimpzest} & 2025 & CIDR & \href{https://vldb.org/cidrdb/2025/palimpzest-optimizing-ai-powered-analytics-with-declarative-query-processing.html}{\textcolor{blue!60!black}{Paper}} \\
+28 & \emph{{PluriHop}: Exhaustive, Recall-Sensitive {QA} over Distractor-Rich Corpora} \citep{sveistrys2025plurihop} & 2025 & arXiv preprint & \href{https://arxiv.org/abs/2510.14377}{\textcolor{blue!60!black}{Paper}} \\
+29 & \emph{Query Decomposition for {RAG}: Balancing Exploration-Exploitation} \citep{petcu2026exploration} & 2026 & EACL & \href{https://aclanthology.org/2026.eacl-long.322/}{\textcolor{blue!60!black}{Paper}} \\
+30 & \emph{Question Decomposition for Retrieval-Augmented Generation} \citep{ammann2025decomposition} & 2025 & ACL SRW & \href{https://aclanthology.org/2025.acl-srw.32}{\textcolor{blue!60!black}{Paper}} \\
+31 & \emph{{RAG} vs. {GraphRAG}: A Systematic Evaluation and Key Insights} \citep{han2026ragvsgraphrag} & 2025 & arXiv preprint & \href{https://arxiv.org/abs/2502.11371}{\textcolor{blue!60!black}{Paper}} \\
+32 & \emph{{RankCoT}: Refining Knowledge for Retrieval-Augmented Generation through Ranking Chain-of-Thoughts} \citep{wu2025rankcot} & 2025 & ACL & \href{https://doi.org/10.18653/v1/2025.acl-long.629}{\textcolor{blue!60!black}{Paper}} \\
+33 & \emph{{RAPTOR}: Recursive Abstractive Processing for Tree-Organized Retrieval} \citep{sarthi2024raptor} & 2024 & ICLR & \href{https://arxiv.org/abs/2401.18059}{\textcolor{blue!60!black}{Paper}} \\
+34 & \emph{Retrieval-Augmented Generation for Knowledge-Intensive {NLP} Tasks} \citep{lewis2020rag} & 2020 & NeurIPS & \href{https://arxiv.org/abs/2005.11401}{\textcolor{blue!60!black}{Paper}} \\
+35 & \emph{Retrieval-Augmented Generation for Large Language Models: A Survey} \citep{gao2023ragsurvey} & 2023 & arXiv preprint & \href{https://arxiv.org/abs/2312.10997}{\textcolor{blue!60!black}{Paper}} \\
+36 & \emph{Revisiting {RAG} Retrievers: An Information Theoretic Benchmark} \citep{zheng2026migrascope} & 2026 & AKBC & \href{https://aclanthology.org/2026.akbc-1.27/}{\textcolor{blue!60!black}{Paper}} \\
+37 & \emph{Search-{R1}: Training {LLMs} to Reason and Leverage Search Engines with Reinforcement Learning} \citep{jin2025searchr1} & 2025 & arXiv preprint & \href{https://arxiv.org/abs/2503.09516}{\textcolor{blue!60!black}{Paper}} \\
+38 & \emph{Self-{RAG}: Learning to Retrieve, Generate, and Critique through Self-Reflection} \citep{asai2024selfrag} & 2024 & ICLR & \href{https://arxiv.org/abs/2310.11511}{\textcolor{blue!60!black}{Paper}} \\
+39 & \emph{Semantic Operators and Their Optimization: Enabling {LLM}-Based Data Processing with Accuracy Guarantees in {LOTUS}} \citep{patel2025lotus} & 2025 & PVLDB & \href{https://arxiv.org/abs/2407.11418}{\textcolor{blue!60!black}{Paper}} \\
+40 & \emph{Seven Failure Points When Engineering a Retrieval Augmented Generation System} \citep{barnett2024sevenfailure} & 2024 & CAIN & \href{https://arxiv.org/abs/2401.05856}{\textcolor{blue!60!black}{Paper}} \\
+41 & \emph{{SoK}: Agentic Retrieval-Augmented Generation ({RAG}): Taxonomy, Architectures, Evaluation, and Research Directions} \citep{mishra2026sokagenticrag} & 2026 & arXiv preprint & \href{https://arxiv.org/abs/2603.07379}{\textcolor{blue!60!black}{Paper}} \\
+42 & \emph{{SParC-RAG}: Adaptive Sequential--Parallel Scaling with Context Management for Retrieval-Augmented Generation} \citep{yang2026sparcrag} & 2026 & arXiv preprint & \href{https://arxiv.org/abs/2602.00083}{\textcolor{blue!60!black}{Paper}} \\
+43 & \emph{{StructRAG}: Boosting Knowledge Intensive Reasoning of {LLMs} via Inference-time Hybrid Information Structurization} \citep{li2025structrag} & 2025 & ICLR & \href{https://arxiv.org/abs/2410.08815}{\textcolor{blue!60!black}{Paper}} \\
+44 & \emph{Structured {RAG} for Answering Aggregative Questions} \citep{koshorek2025srag} & 2025 & arXiv preprint & \href{https://arxiv.org/abs/2511.08505}{\textcolor{blue!60!black}{Paper}} \\
+45 & \emph{The Design of an {LLM}-powered Unstructured Analytics System} \citep{anderson2025aryn} & 2025 & CIDR & \href{https://arxiv.org/abs/2409.00847}{\textcolor{blue!60!black}{Paper}} \\
+46 & \emph{Towards Global Retrieval Augmented Generation: A Benchmark for Corpus-Level Reasoning} \citep{luo2025globalrag} & 2025 & arXiv preprint & \href{https://arxiv.org/abs/2510.26205}{\textcolor{blue!60!black}{Paper}} \\
+47 & \emph{{TRACE} the Evidence: Constructing Knowledge-Grounded Reasoning Chains for Retrieval-Augmented Generation} \citep{fang2024trace} & 2024 & Findings of EMNLP & \href{https://aclanthology.org/2024.findings-emnlp.496/}{\textcolor{blue!60!black}{Paper}} \\
+48 & \emph{Unstructured Data Analysis Using {LLMs}: A Comprehensive Benchmark} \citep{deng2026udabench} & 2026 & PVLDB & \href{https://arxiv.org/abs/2510.27119}{\textcolor{blue!60!black}{Paper}} \\
+49 & \emph{When More Documents Hurt {RAG}: Measuring and Reducing Vector Search Dilution with Domain-Scoped Retrieval} \citep{subedi2026dilution} & 2026 & arXiv preprint & \href{https://arxiv.org/abs/2606.11350}{\textcolor{blue!60!black}{Paper}} \\
+\end{longtable}
+}
 
 \chapter{Prompts, Judge Instructions and Additional Results}
 Include all prompts verbatim, extended tables and figures.
