@@ -656,7 +656,7 @@ LensRAG (Section~\ref{sec:approach}): how the corpus is organised and
 partitioned, how chunks are contextualised, how retrieval achieves coverage,
 how answers are aggregated, and how evidence is checked. The groups are not
 mutually exclusive, since several systems combine hierarchy, graph structure,
-retrieval control and evidence assessment. All 49 papers reviewed are listed
+retrieval control and evidence assessment. All 48 papers reviewed are listed
 in Appendix~\ref{app:papers}. Section~\ref{sec:synthesis}
 compares the groups, Section~\ref{sec:gap} identifies the gaps this project
 addresses, and Section~\ref{sec:positioning} positions the proposed method.
@@ -786,10 +786,7 @@ document type that the question itself names.
 \subsection{Agentic RAG and Query Decomposition}
 A further line embeds autonomous agents in the pipeline. Agents plan and
 decompose tasks, invoke tools, refine retrieval iteratively and validate
-information \citep{singh2025agenticrag}. Recent systematisation
-work formalises agentic RAG as a partially observable sequential decision
-process and analyses the limitations of static evaluation practices for
-such systems \citep{mishra2026sokagenticrag}. Reinforcement learning has also
+information \citep{singh2025agenticrag}. Reinforcement learning has also
 been used to train models to interleave reasoning with search calls
 \citep{jin2025searchr1}.
 
@@ -2798,15 +2795,14 @@ where one is available and to the arXiv preprint otherwise.
 38 & \emph{Self-{RAG}: Learning to Retrieve, Generate, and Critique through Self-Reflection} \citep{asai2024selfrag} & 2024 & ICLR & \href{https://proceedings.iclr.cc/paper_files/paper/2024/hash/25f7be9694d7b32d5cc670927b8091e1-Abstract-Conference.html}{\textcolor{blue!60!black}{Paper}} \\
 39 & \emph{Semantic Operators and Their Optimization: Enabling {LLM}-Based Data Processing with Accuracy Guarantees in {LOTUS}} \citep{patel2025lotus} & 2025 & PVLDB & \href{https://arxiv.org/abs/2407.11418}{\textcolor{blue!60!black}{Paper}} \\
 40 & \emph{Seven Failure Points When Engineering a Retrieval Augmented Generation System} \citep{barnett2024sevenfailure} & 2024 & CAIN & \href{https://arxiv.org/abs/2401.05856}{\textcolor{blue!60!black}{Paper}} \\
-41 & \emph{{SoK}: Agentic Retrieval-Augmented Generation ({RAG}): Taxonomy, Architectures, Evaluation, and Research Directions} \citep{mishra2026sokagenticrag} & 2026 & arXiv preprint & \href{https://arxiv.org/abs/2603.07379}{\textcolor{blue!60!black}{Paper}} \\
-42 & \emph{{SPARC-RAG}: Adaptive Sequential--Parallel Scaling with Context Management for Retrieval-Augmented Generation} \citep{yang2026sparcrag} & 2026 & EMNLP & \href{https://aclanthology.org/2026.emnlp-main.1865/}{\textcolor{blue!60!black}{Paper}} \\
-43 & \emph{{StructRAG}: Boosting Knowledge Intensive Reasoning of {LLMs} via Inference-time Hybrid Information Structurization} \citep{li2025structrag} & 2025 & ICLR & \href{https://arxiv.org/abs/2410.08815}{\textcolor{blue!60!black}{Paper}} \\
-44 & \emph{Structured {RAG} for Answering Aggregative Questions} \citep{koshorek2025srag} & 2025 & arXiv preprint & \href{https://arxiv.org/abs/2511.08505}{\textcolor{blue!60!black}{Paper}} \\
-45 & \emph{The Design of an {LLM}-powered Unstructured Analytics System} \citep{anderson2025aryn} & 2025 & CIDR & \href{https://arxiv.org/abs/2409.00847}{\textcolor{blue!60!black}{Paper}} \\
-46 & \emph{Towards Global Retrieval Augmented Generation: A Benchmark for Corpus-Level Reasoning} \citep{luo2025globalrag} & 2025 & arXiv preprint & \href{https://arxiv.org/abs/2510.26205}{\textcolor{blue!60!black}{Paper}} \\
-47 & \emph{{TRACE} the Evidence: Constructing Knowledge-Grounded Reasoning Chains for Retrieval-Augmented Generation} \citep{fang2024trace} & 2024 & Findings of EMNLP & \href{https://aclanthology.org/2024.findings-emnlp.496/}{\textcolor{blue!60!black}{Paper}} \\
-48 & \emph{Unstructured Data Analysis Using {LLMs}: A Comprehensive Benchmark} \citep{deng2026udabench} & 2026 & PVLDB & \href{https://doi.org/10.14778/3819518.3819559}{\textcolor{blue!60!black}{Paper}} \\
-49 & \emph{When More Documents Hurt {RAG}: Measuring and Reducing Vector Search Dilution with Domain-Scoped Retrieval} \citep{subedi2026dilution} & 2026 & arXiv preprint & \href{https://arxiv.org/abs/2606.11350}{\textcolor{blue!60!black}{Paper}} \\
+41 & \emph{{SPARC-RAG}: Adaptive Sequential--Parallel Scaling with Context Management for Retrieval-Augmented Generation} \citep{yang2026sparcrag} & 2026 & EMNLP & \href{https://aclanthology.org/2026.emnlp-main.1865/}{\textcolor{blue!60!black}{Paper}} \\
+42 & \emph{{StructRAG}: Boosting Knowledge Intensive Reasoning of {LLMs} via Inference-time Hybrid Information Structurization} \citep{li2025structrag} & 2025 & ICLR & \href{https://arxiv.org/abs/2410.08815}{\textcolor{blue!60!black}{Paper}} \\
+43 & \emph{Structured {RAG} for Answering Aggregative Questions} \citep{koshorek2025srag} & 2025 & arXiv preprint & \href{https://arxiv.org/abs/2511.08505}{\textcolor{blue!60!black}{Paper}} \\
+44 & \emph{The Design of an {LLM}-powered Unstructured Analytics System} \citep{anderson2025aryn} & 2025 & CIDR & \href{https://arxiv.org/abs/2409.00847}{\textcolor{blue!60!black}{Paper}} \\
+45 & \emph{Towards Global Retrieval Augmented Generation: A Benchmark for Corpus-Level Reasoning} \citep{luo2025globalrag} & 2025 & arXiv preprint & \href{https://arxiv.org/abs/2510.26205}{\textcolor{blue!60!black}{Paper}} \\
+46 & \emph{{TRACE} the Evidence: Constructing Knowledge-Grounded Reasoning Chains for Retrieval-Augmented Generation} \citep{fang2024trace} & 2024 & Findings of EMNLP & \href{https://aclanthology.org/2024.findings-emnlp.496/}{\textcolor{blue!60!black}{Paper}} \\
+47 & \emph{Unstructured Data Analysis Using {LLMs}: A Comprehensive Benchmark} \citep{deng2026udabench} & 2026 & PVLDB & \href{https://doi.org/10.14778/3819518.3819559}{\textcolor{blue!60!black}{Paper}} \\
+48 & \emph{When More Documents Hurt {RAG}: Measuring and Reducing Vector Search Dilution with Domain-Scoped Retrieval} \citep{subedi2026dilution} & 2026 & arXiv preprint & \href{https://arxiv.org/abs/2606.11350}{\textcolor{blue!60!black}{Paper}} \\
 \end{longtable}
 }
 
