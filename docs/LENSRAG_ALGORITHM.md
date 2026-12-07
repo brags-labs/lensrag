@@ -1,6 +1,6 @@
 # LensRAG algorithm, explained with a worked example
 
-> Source: the methodology report, `docs/LensRAG_methodology.pdf` (Section 1.1.1 and Figures 1.1–1.2). The figures in the example are fictional and only illustrate the algorithm; they are not findings from the BragsLabs corpus. For how the Python code implements each step, see [`FULL_RUNTIME_GUIDE.md`](FULL_RUNTIME_GUIDE.md).
+> Source: the report, `docs/report/corpus-rag-project.pdf` (Section 1.1.1 and Figures 1.1–1.2). The numbers in the worked example are invented to illustrate the algorithm: it uses five countries and made-up values. The BragsLabs corpus has ten countries and different values, so the example's answers are not what LensRAG gives on it; for real results, see the report. For how the Python code implements each step, see [`FULL_RUNTIME_GUIDE.md`](FULL_RUNTIME_GUIDE.md).
 
 Think of LensRAG as a system that:
 
