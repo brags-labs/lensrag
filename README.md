@@ -6,7 +6,7 @@ LensRAG answers *global* questions over a document collection: questions that ne
 - the evaluation against standard RAG and long-context baselines on the BragsLabs HR corpus (about 2.6M tokens);
 - the project report.
 
-The method is described in `docs/LensRAG_methodology.pdf` and in the report, `docs/report/corpus-rag-project.pdf`. A worked example is in [`docs/LENSRAG_ALGORITHM.md`](docs/LENSRAG_ALGORITHM.md).
+The method is described in the report, `docs/report/corpus-rag-project.pdf` (Section 1.1.1). A worked example is in [`docs/LENSRAG_ALGORITHM.md`](docs/LENSRAG_ALGORITHM.md).
 
 ## Results in brief
 

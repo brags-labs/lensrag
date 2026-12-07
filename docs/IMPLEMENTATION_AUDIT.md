@@ -2,7 +2,7 @@
 
 > **Historical document.** This audit was written for the first retrieval-only prototype, before the full runtime existed. Every gap it lists has since been implemented in `lensrag/full/`, and answer-level runs have been made with local models; see the README and the report (`docs/report/corpus-rag-project.pdf`) for the current state. It is kept as a record of how the implementation was planned.
 
-Audit basis: the methodology report (`docs/LensRAG_methodology.pdf`), Section 1.1.1 (Recommended Approach), Figures 1.1–1.2, and Table 3.1. This audit compares those stated steps with the Python source in `lensrag/`.
+Audit basis: the methodology as first written (an early draft of the report, since removed from the repository); the same Section 1.1.1 (Recommended Approach), Figures 1.1–1.2 and Table 3.1 are in the report, `docs/report/corpus-rag-project.pdf`. This audit compares those stated steps with the Python source in `lensrag/`.
 
 ## Executive finding
 
