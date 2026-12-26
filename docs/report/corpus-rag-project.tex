@@ -318,7 +318,7 @@ policy corpora contain features that make such questions difficult:
 country-specific addenda, exceptions attached to general rules,
 cross-references between chapters, and superseded versions of the same policy
 that remain in circulation. We therefore construct an HR policy corpus for a
-fictional multinational, BragsLabs. The test dataset is a collection of ~501 documents with cumulative ~1.5 million words that include several global policy documents with multiple policy document versions, circulars, FAQs, reports, benefits, grievances, surveys and reports for several countries. This fictional dataset is used throughout this research to baseline the results with local RAG and will help establish results with any improvements based on a new algorithm that will improve accuracy when answering global or corpus-level queries. A specific question on this fictional collection of documents, such as "How many days of paternity leave do employees in India receive?", is expected to be answered as a local RAG by a single section of the India policy document. Whereas, a global question, such as "How many countries offer more than 20 days of annual leave?" or "Which three countries have the longest notice period?", requires RAG to process policy documents from multiple countries, identify information from specific and applicable clause sections, extract values, list all values and compute and rank them in order to respond to this query. Such queries cannot be answered based on top-k chunks that local RAG approaches unless there is a specific chunk which has a direct answer to the question. Through this corpus-level reasoning, we are also aiming to address thematic and sentiment questions, such as "What are the most common themes in grievances raised this year?" or "How has sentiment in exit notes changed since the revised leave policy?", and this requires reading several free text corpus documents and processing them in order to be able to respond with high accuracy. This research is conducted in three stages: 
+fictional multinational, BragsLabs. The test dataset is a collection of 500 documents, about 1.52 million words in total, that include several global policy documents with multiple policy document versions, circulars, FAQs, reports, benefits, grievances, surveys and reports for several countries. This fictional dataset is used throughout this research to baseline the results with local RAG and will help establish results with any improvements based on a new algorithm that will improve accuracy when answering global or corpus-level queries. A specific question on this fictional collection of documents, such as "How many days of paternity leave do employees in India receive?", is expected to be answered as a local RAG by a single section of the India policy document. Whereas, a global question, such as "How many countries offer more than 20 days of annual leave?" or "Which three countries have the longest notice period?", requires RAG to process policy documents from multiple countries, identify information from specific and applicable clause sections, extract values, list all values and compute and rank them in order to respond to this query. Such queries cannot be answered based on top-k chunks that local RAG approaches unless there is a specific chunk which has a direct answer to the question. Through this corpus-level reasoning, we are also aiming to address thematic and sentiment questions, such as "What are the most common themes in grievances raised this year?" or "How has sentiment in exit notes changed since the revised leave policy?", and this requires reading several free text corpus documents and processing them in order to be able to respond with high accuracy. This research is conducted in three stages: 
 \begin{enumerate}
   \item \textbf{Create baseline}. Build domain-specific test queries for both local and corpus or aggregation queries that use the BragsLabs corpus. The correct or ground truth answers are recorded separately for validation. We will then extract responses from standard RAG based on top-K chunks. This becomes a baseline reference on how corpus or aggregation queries perform poorly and will become a comparative reference to measure against improvements, if any, against LensRAG.
   \item \textbf{New Architecture and Algorithm.} Design a retrieval and
@@ -338,7 +338,7 @@ framework will include an aggregation accuracy metric (correctness of the
 aggregated answer), a hit rate or retrieval recall metric (the share of
 required evidence that was retrieved), and a faithfulness rate (the share of
 statements in the generated response that are supported by facts in the
-corpus). 
+corpus). It will also report the token cost and latency of each query.
 
 \subsection{Recommended Approach}
 \label{sec:approach}
@@ -361,7 +361,7 @@ metadata in an entity list that records, for example, every country that has
 an addendum.
 
 \paragraph{Query time.}
-Figure ~\ref{fig:pipeline} summarizes the query pipeline. A router classifies the query. Local queries follow the standard retrieve–re-rank–generate path. For global queries, the query is expanded into one sub-query per relevant entity, taken from the entity list, and retrieval continues until no new relevant entities are found, rather than stopping at a fixed k. An LLM then checks each candidate passage against the query condition and extracts the required value with its supporting evidence span. Counts, extrema, rankings and top-$k$ lists are computed in code over these records. Our research aims to address theme or sentiment queries, and this will be approached with a map-reduce step by labelling each passage with theme or sentiment; then labels are grouped – for sentiment shift along with time period – and the groups are then summarized. The last step of validation checks for a complete response, flags conflicting responses from different sections or policy revisions, and confirms that every response to the aggregation query in the answer is backed by evidence, to minimize hallucinations. This approach is model-agnostic. Figure ~\ref{fig:pipeline} highlights every stage with the names of the models it uses, and open-source and API models for each role are listed in Table ~\ref{tab:models} (Section~\ref{sec:architecture}). 
+Figure ~\ref{fig:pipeline} summarises the query pipeline. A router classifies the query. Local queries follow the standard retrieve–re-rank–generate path. For global queries, the query is expanded into one sub-query per relevant entity, taken from the entity list, and retrieval continues until no new relevant entities are found, rather than stopping at a fixed k. An LLM then checks each candidate passage against the query condition and extracts the required value with its supporting evidence span. Counts, extrema, rankings and top-$k$ lists are computed in code over these records. Our research aims to address theme or sentiment queries, and this will be approached with a map-reduce step by labelling each passage with theme or sentiment; then labels are grouped – for sentiment shift along with time period – and the groups are then summarised. The last step of validation checks for a complete response, flags conflicting responses from different sections or policy revisions, and confirms that every response to the aggregation query in the answer is backed by evidence, to minimise hallucinations. This approach is model-agnostic. Figure ~\ref{fig:pipeline} highlights every stage with the names of the models it uses, and open-source and API models for each role are listed in Table ~\ref{tab:models} (Section~\ref{sec:architecture}). 
 
 \begin{figure}[p]
 \centering
@@ -483,7 +483,7 @@ there is still an opportunity to address and measurably bridge the gaps. This pr
 to solve this problem, and we aim to improve the responses to aggregation queries on baselined datasets,
 paving the way for further research in this area.
 
-To address this problem, the project uses the enterprise HR domain as its baselined dataset. We built an HR policy corpus for a fictional multinational, BragsLabs. The test dataset is a collection of 501 documents with cumulative 1.5 million words that include several global policy documents with multiple policy document versions, circulars, FAQs, reports, benefits, grievances, surveys and reports for several countries. On this corpus we create a set of specific and aggregation queries with verifiable
+To address this problem, the project uses the enterprise HR domain as its baselined dataset. We built an HR policy corpus for a fictional multinational, BragsLabs. The test dataset is a collection of 500 documents, about 1.52 million words in total, that include several global policy documents with multiple policy document versions, circulars, FAQs, reports, benefits, grievances, surveys and reports for several countries. On this corpus we create a set of specific and aggregation queries with verifiable
 answers. We then measure how standard RAG responds to them, which gives the baseline. Next, we design
 an approach that routes each query to a suitable strategy, gathers evidence from across the whole corpus
 rather than only from top-ranked chunks, and computes aggregate answers exactly. Finally, we evaluate the
@@ -1134,7 +1134,7 @@ example: \texttt{Document: Chapter 41... | Section: Leave | Scope: DE |
 Version: 3.0 | Entities: Germany}). This ensures each chunk knows which
 document, country, and version it came from. During ingestion, the system builds
 an entity list (master list) of every country, office, version, and time period
-mentioned. It also saves aliases along with it so it can recognize variations.
+mentioned. It also saves aliases along with it so it can recognise variations.
 Rules (such as entity types and status words) are stored in a separate YAML
 settings file. This makes LensRAG flexible and allows it to work on any topic,
 not just HR. Chunks, metadata, and vector embeddings are stored in ChromaDB. For
@@ -1187,9 +1187,9 @@ picks one of three ways to compute the answer:
   uses a fast classifier called RoBERTa to score mood/sentiment). It then
   calculates an estimated overall percentage or average, plus a 95\% confidence
   range adjusted for the total number of tickets.
-  \item \emph{Mode C: Summarizing Themes (Map--Reduce).} This mode is used for
+  \item \emph{Mode C: Summarising Themes (Map--Reduce).} This mode is used for
   broad, open-ended questions asking for themes, summaries, or insights. It
-  summarizes small batches of records first (Map), then combines those
+  summarises small batches of records first (Map), then combines those
   summaries into a final list of key themes (Reduce). To prevent AI
   hallucinations, it repeats the final combining step five times and keeps only
   the points that appear in the majority of runs.
@@ -1524,6 +1524,7 @@ Confidence intervals use percentile bootstraps over questions. We use 2,000 resa
 \paragraph{Judge calibration.}
 The BGE reranker relevance judge threshold was selected on a development split. 
 We used odd question IDs for this. The threshold was then evaluated on the held-out even IDs.
+A threshold of 0.05 gave a held-out recall of 0.834 and an evidence F1 of 0.491.
 
 \section{Cost, Governance and Observability Instrumentation}
 \label{sec:instrumentation}
@@ -1538,7 +1539,7 @@ Each answer returns a trace. The trace includes the plan, search rounds, and cov
 These are written next to the results in \texttt{run\_config.json} and \texttt{answers\_config.json}.
 
 \paragraph{Governance controls.}
-Answers cite their evidence. Estimates are labeled and include intervals. Numbers without evidence are flagged rather than shown silently. Conflicts between documents are reported, not hidden. Self-hosting keeps documents on the organisation's own hardware.
+Answers cite their evidence. Estimates are labelled and include intervals. Numbers without evidence are flagged rather than shown silently. Conflicts between documents are reported, not hidden. Self-hosting keeps documents on the organisation's own hardware.
 
 \section{Threats to Validity}
 \label{sec:threats}
@@ -1763,8 +1764,14 @@ effect on answer accuracy.
 \section{Key components}
 \label{sec:components}
 
-\paragraph{Mode A exact and deterministic answer estimation:}
-It estimates answers for questions whose answers are exact and deterministic. The questions whose answers are exact and deterministic are classified as model A questions.The extraction prompt asks the language model to return structured records, each backed by a verbatim excerpt from the source document. Functions such as \path{aggregate_records} calculates every number in the Mode A answer. If a aggregated results is incorrect, then the underlying records can be checked to debug for incorrect or missing entries.
+\paragraph{Mode A --- Exact and deterministic answers:}
+This component answers questions whose answers are exact and deterministic;
+these are classified as Mode A questions. The extraction prompt asks the
+language model to return structured records, each backed by a verbatim excerpt
+from the source document. Functions such as \path{aggregate_records} calculate
+every number in a Mode A answer. If an aggregated result is incorrect, the
+underlying records can be checked for incorrect or missing entries, so the
+error never comes from arithmetic done by the language model.
 
 \paragraph{Mode B --- Probabilistic answer estimation:}
 This component estimates the answers for questions with non-deterministic answers.
@@ -1789,45 +1796,30 @@ or when uncertainty in the labels makes an exact answer unreliable.
     in the labels.
 \end{itemize}
 
-Table~\ref{tab:mode-b-examples} illustrates the output using fictional
-numbers.
-
-\begin{table}[htbp]
-    \centering
-    \caption{Illustrative Mode B estimates}
-    \label{tab:mode-b-examples}
-    \begin{tabularx}{\linewidth}{@{}p{0.34\linewidth}X@{}}
-        \toprule
-        \textbf{Question} & \textbf{Estimated result} \\
-        \midrule
-        What share of 2026 grievances concerned hybrid work?
-        & An estimated 31\% (95\% confidence interval: 27--36\%),
-          based on a stratified sample of 400 out of 1,697 grievances. \\
-        \addlinespace
-        Did exit sentiment become more negative after April 2026?
-        & The estimated share of negative responses rose from 35\% to
-          54\%, an increase of 19 percentage points (95\% confidence
-          interval: +11 to +27 percentage points). The estimate uses
-          labels averaged across three labelling passes. \\
-        \bottomrule
-    \end{tabularx}
-\end{table}
-
 The code calculates every estimate, and the system reports it with the
 sample size and confidence interval. LensRAG uses Mode A when the full
 dataset is small enough to process and the available evidence supports
 an exact calculation. Sampling is reserved for cases where processing
 the full dataset is impractical.
 
+\paragraph{Reading Mode B answers from the estimate:}
+In an early version, the answer model was asked to restate each Mode B
+estimate in the format of the gold answer. The 3B--32B models often replied
+``unsupported'' even when an estimate existed; in one case the estimate (3.43)
+was equal to the gold value. Mode B answers are now taken directly from the
+estimate object, which returns a count or a share, whichever the question
+asks for.
+
 \paragraph{Query validation:}
 When generating queries over structured records, the 14B model sometimes produced queries that looked plausible but did not reflect the question. For example, it used “helpdesk” to filter an assignee field even though every assignee value contained that word. It also treated a range of promoter scores as a filter over all records when the range should have defined which records counted toward the share. In another case, it tried to group records by “month,” which was absent from the record fields.
 The system checks these queries before running them. A filter value must match distinctive words in the question or be a listed value. Consecutive numeric values are converted into a range. If a condition used to calculate a share also appears as a filter, the duplicate filter is removed. Grouping terms are mapped to the appropriate entity or time period. Together with generating answers directly from computed results, these checks increased exact-match accuracy on corpus-level questions from 52\% to 73\%
+(Table~\ref{tab:steps}).
 
 \paragraph{Tracking token usage:}
 Within each retrieval round, the system evaluates the pages returned for different scopes concurrently. It also processes scopes in parallel during the Mode C map step. The original token accounting measured the change in a client’s cumulative token count before and after each call. Overlapping calls could therefore count the same tokens more than once. Each client now records token usage separately for each call in the thread that made it.
 
 \paragraph{Policy conflict detection:}
-Detects the policy conflict at indexing stage.
+This component detects policy conflicts at indexing time.
 During question answering, the system can detect a conflict only if it
 retrieves all documents that state the relevant fact together. To find
 conflicts independently of any question, \texttt{lensrag/conflict\_scan.py}
@@ -1857,7 +1849,8 @@ facts are matched within the same country, and company-wide facts are
 matched with other company-wide facts. Row-label embeddings alone were too
 weak to identify equivalent entitlements reliably. For example, a circular
 might use ``Earned leave increase'' for an entitlement the manual calls
-``Paid annual leave.'' For each fact from a circular or a restating
+``Paid annual leave'', and the embeddings of the two labels are only about
+0.6 to 0.7 apart. For each fact from a circular or a restating
 document, the 14B model reviews the five closest candidate rows and
 selects the one that describes the same entitlement, if a match exists.
 The scan makes one model call per fact. The 757 calls took about 16 minutes.
@@ -1872,25 +1865,29 @@ either source.
 This component enables the LensRAG question answering system to recover from a text repetition loop. 
 Under greedy decoding, Qwen models occasionally repeat text until Ollama stops generation. Because greedy decoding is deterministic, a retry with the same settings reproduces the failure. For this specific error, the client retries once with a temperature of 0.4 and a frequency penalty.
 
-\paragraph{Generation of Natural language inference evidences:}
-It prepares the evidence for natural language inference.
+\paragraph{Preparing evidence for natural language inference:}
 The natural language inference (NLI) model has a 512-token input limit and can struggle to interpret Markdown tables. For each claim, the verifier builds a short premise from the context header, which specifies the scope, version, and entities, and the four lines most similar to the claim. If a selected line is a table row, the verifier rewrites it as a sentence. In a worked example about German leave, a true claim initially marked “unsupported” was classified as entailed with a score of 0.997. The verifier classified a false claim as contradicted with a score of 0.998.
 
 \section{Deployment}
 \label{sec:deployment}
 
-\texttt{lensrag.cli} is a command line tool to ask questions to LensRAG. The LensRAG Provider selections below are by environment variable:
+\texttt{lensrag.cli} is a command-line tool for asking LensRAG questions over
+a persisted ChromaDB index. The language model provider is selected by an
+environment variable:
 \begin{itemize}
   \item Claude via the Anthropic API, with prompt caching and model
   fallbacks;
   \item any OpenAI-compatible endpoint;
   \item a local Ollama server.
 \end{itemize}
-Upon delpoyment the LensRAG connects with the provder endpoint and communicates with the Ollama server in the backend. 
-A self-hosted deployment of the fast profile will need about 22\,GB of
-accelerator memory to run the LensRAG model with 14B  parameters with four parallel channels each with the token ingestion capacity of 32k. The documents never leave the machine. The record labels are built once per corpus during indexing stage and must be
-rebuilt every time when record logs are changed. The Production related parameters such as autoscaling, monitoring, rollback are out of scope of this research. The primary objective of this research is to optimize the retrieval stage of the answering process using RAG.
-(Section~\ref{sec:scope}).
+A self-hosted deployment of the fast profile needs about 22\,GB of
+accelerator memory to run the 14B model with four parallel request slots,
+each with a 32k-token context. The quality stack also needs room for the 32B
+model. The documents never leave the machine. The record labels are built
+once per corpus at indexing time and must be rebuilt whenever the record logs
+change. Production concerns such as autoscaling, monitoring and rollback are
+out of scope of this research, which focuses on answering corpus-level
+questions accurately (Section~\ref{sec:scope}).
 
 \chapter{Results}
 \label{ch:results}
@@ -1898,7 +1895,7 @@ rebuilt every time when record logs are changed. The Production related paramete
 \section{Main Findings}
 \label{sec:findings}
 
-Table~\ref{tab:main} summarizes the results of the retrieval stage on large corpus (L), where the differences between methods are greatest.
+Table~\ref{tab:main} summarises the results of the retrieval stage on large corpus (L), where the differences between methods are greatest.
 Table~\ref{tab:answers} gives the answering stage results.
 
 \begin{table}[htbp]
