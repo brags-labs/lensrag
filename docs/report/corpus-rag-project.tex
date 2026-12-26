@@ -197,8 +197,7 @@ loss, $p<10^{-11}$), keeps all single-passage questions correct, and answers
 same token cost. These are development scores. On 40 held-out questions
 written after the code was frozen, global exact match falls to 66\% against
 19\% for standard RAG (19 wins, 4 losses, $p=0.001$), and LensRAG misses 2 of
-8 single-passage questions that standard RAG answers. Both misses came from
-one planner rule. After fixing it and freezing the code again, a second
+8 single-passage questions that standard RAG answers. The two errors were traced to the same rule in the query planner, that incorrectly interpreted the questions, selecting an unsuitable answer path. After fixing it and freezing the code again, a second
 held-out set of 53 new questions gives 61\% against 22\% on corpus-level
 questions ($p=0.018$) and 30 of 30 single-passage questions against 29 of 30,
 so LensRAG is no worse on local questions. The corpus, gold
@@ -213,18 +212,20 @@ We declare that this report is our own work, that all sources are cited, and
 that all experiments reported were actually executed as described.
 
 \medskip
-\noindent\textbf{Generative-AI tools used.} List every tool (e.g., Claude, ChatGPT,
-Copilot) and for what purpose (`literature search, code drafting, proofreading,
-figure generation). State which parts of the text or code were AI-drafted and
-how they were verified. Per programme policy, AI tools may not be used to
-fabricate data, results or references.
+\noindent\textbf{Generative-AI tools used.} We used AI tools for literature search, and Claude (Anthropic), through Claude Code, for code generation and for editing the report.
+
+\begin{itemize}
+  \item \textbf{Literature search.} AI tools were used to search for related work.
+  \item \textbf{Code.} Claude was the only AI tool used for code generation.
+  \item \textbf{Results.} Claude was used to compare the report with the cited papers, to correct grammar, citations and \LaTeX{} errors.
+\end{itemize}
 
 \medskip
-\noindent\textbf{Data and ethics.} No PII information is used., These are HR policy related mock data.
+\noindent\textbf{Data and ethics.} No personally identifiable information is used; the corpus contains only mock HR policy data.
 
 \chapter*{Acknowledgements}
 \addcontentsline{toc}{chapter}{Acknowledgements}
-Optional.
+We thank our faculty advisors, Dr.\ Narayana Darapaneni and Anwesh Reddy Paduri, for their guidance throughout this project. We also thank the School of Data Sciences at PES University for the opportunity to carry out this capstone work.
 
 \tableofcontents
 \listoffigures
@@ -297,7 +298,7 @@ can be found in one or a few documents. However, they perform poorly on
 questions that require collating information by scanning all the documents in
 the corpus, for example ``How many documents mention a data breach?'' or
 ``What are the main themes across all reviews?''. \citet{luo2025globalrag}
-in their paper on benchmarking corpus-level reasoning show clearly that local RAG, with its limited retrieval, performs poorly on corpus or global-level queries, yet still replies with a fluent and confident answer that is mostly incorrect. Such low accuracy on global queries is unacceptable in critical domains such as finance, law and healthcare, where corpus-level answers carry significant weight in decision making.
+in their paper on benchmarking corpus level reasoning have clearly articulated how local RAG with its limited capabilities and architectures performs poorly on corpus or global-level queries, but responds with a fluent but mostly an incorrect answer with high confidence. This level of accuracy to global queries are unacceptable in critical domains such as finance, legal and healthcare where corpus-level responses are essential and carry significant importance in decision making.
 
 Ongoing research in this field has shown improvements on aggregation queries.
 Structured RAG (S-RAG) converts the documents into database records while
@@ -318,9 +319,9 @@ policy corpora contain features that make such questions difficult:
 country-specific addenda, exceptions attached to general rules,
 cross-references between chapters, and superseded versions of the same policy
 that remain in circulation. We therefore construct an HR policy corpus for a
-fictional multinational, BragsLabs. The test dataset is a collection of ~501 documents with cumulative ~1.5 million words that include several global policy documents with multiple policy document versions, circulars, FAQs, reports, benefits, grievances, surveys and reports for several countries. This fictional dataset is used throughout this research to baseline the results with local RAG and will help establish results with any improvements based on a new algorithm that will improve accuracy when answering global or corpus-level queries. A specific question on this fictional collection of documents, such as "How many days of paternity leave do employees in India receive?", is expected to be answered as a local RAG by a single section of the India policy document. Whereas, a global question, such as "How many countries offer more than 20 days of annual leave?" or "Which three countries have the longest notice period?", requires RAG to process policy documents from multiple countries, identify information from specific and applicable clause sections, extract values, list all values and compute and rank them in order to respond to this query. Such queries cannot be answered based on top-k chunks that local RAG approaches unless there is a specific chunk which has a direct answer to the question. Through this corpus-level reasoning, we are also aiming to address thematic and sentiment questions, such as "What are the most common themes in grievances raised this year?" or "How has sentiment in exit notes changed since the revised leave policy?", and this requires reading several free text corpus documents and processing them in order to be able to respond with high accuracy. This research is conducted in three stages: 
+fictional multinational, BragsLabs. The test dataset is a collection of ~500 documents with cumulative ~1.5 million words that include several global policy documents with multiple policy document versions, circulars, FAQs, reports, benefits, grievances, surveys and reports for several countries. This fictional dataset is used throughout this research to baseline the results with local RAG and will help establish results with any improvements based on a new algorithm that will improve accuracy when answering global or corpus-level queries. A specific question on this fictional collection of documents, such as "How many days of paternity leave do employees in India receive?", is expected to be answered as a local RAG by a single section of the India policy document. Whereas, a global question, such as "How many countries offer more than 20 days of annual leave?" or "Which three countries have the longest notice period?", requires RAG to process policy documents from multiple countries, identify information from specific and applicable clause sections, extract values, list all values and compute and rank them in order to respond to this query. Such queries cannot be answered based on top-k chunks that local RAG approaches unless there is a specific chunk which has a direct answer to the question. Through this corpus-level reasoning, we are also aiming to address thematic and sentiment questions, such as "What are the most common themes in grievances raised this year?" or "How has sentiment in exit notes changed since the revised leave policy?", and this requires reading several free text corpus documents and processing them in order to be able to respond with high accuracy. This research is conducted in three stages: 
 \begin{enumerate}
-  \item \textbf{Create baseline}. Build domain-specific test queries for both local and corpus or aggregation queries that use the BragsLabs corpus. The correct or ground truth answers are recorded separately for validation. We will then extract responses from standard RAG based on top-K chunks. This becomes a baseline reference on how corpus or aggregation queries perform poorly and will become a comparative reference to measure against improvements, if any, against LensRAG.
+  \item \textbf{Create baseline}. Build domain-specific test queries for both local and corpus or aggregation queries that use the Braglabs corpus. The correct or ground truth answers are recorded separately for validation. We will then extract responses from standard RAG based on top-K chunks. This becomes a baseline reference on how corpus or aggregation queries perform poorly and will become a comparative reference to measure against improvements, if any, against LensRAG.
   \item \textbf{New Architecture and Algorithm.} Design a retrieval and
   aggregation method (Section~\ref{sec:approach}) that enriches each chunk
   with its document context before embedding, retrieves for coverage rather
@@ -342,7 +343,7 @@ corpus).
 
 \subsection{Recommended Approach}
 \label{sec:approach}
-Through this research, we propose \emph{LensRAG} [Long-range ENriched Search for Retrieval-Augmented Generation], and in this proposed method, changes are in three areas: what is embedded, what and how much is retrieved, and how and where the final computation is completed. This is unlike structured-RAG \citep{koshorek2025srag}, as it does not have a pre-defined schema to capture information in a database from the corpus before chunk embedding during the ingestion process. Its structured data come from two sources only: short-lived evidence records created for a single query, and the tables, labelled record fields and document metadata already present in the documents, which generic patterns read once at index time (Section~\ref{sec:architecture}). Every value from either source points back to the passage it came from.
+Through this research, we propose \emph{LensRAG} [Long-range ENriched Search for Retrieval-Augmented Generation], and in this proposed method, changes are in three areas: what is embedded, what and how much is retrieved, and how and where the final computation is completed. This is unlike structured-RAG \citep{koshorek2025srag}, as it does not have a pre-defined schema to capture information in a database from the corpus before chunk embedding during the ingestion process. Its structured data come from two sources only: short-lived evidence records created for a single query, and the tables, labelled record fields and document metadata already present in the documents, which are read once at index time (Section~\ref{sec:architecture}). Every value from either source points back to the passage it came from.
 
 
 
@@ -483,7 +484,7 @@ there is still an opportunity to address and measurably bridge the gaps. This pr
 to solve this problem, and we aim to improve the responses to aggregation queries on baselined datasets,
 paving the way for further research in this area.
 
-To address this problem, the project uses the enterprise HR domain as its baselined dataset. We built an HR policy corpus for a fictional multinational, BragsLabs. The test dataset is a collection of 501 documents with cumulative 1.5 million words that include several global policy documents with multiple policy document versions, circulars, FAQs, reports, benefits, grievances, surveys and reports for several countries. On this corpus we create a set of specific and aggregation queries with verifiable
+To address this problem, the project uses the enterprise HR domain as its baselined dataset. We built an HR policy corpus for a fictional multinational, BragsLabs. The test dataset is a collection of 500 documents with cumulative 1.5 million words that include several global policy documents with multiple policy document versions, circulars, FAQs, reports, benefits, grievances, surveys and reports for several countries. On this corpus we create a set of specific and aggregation queries with verifiable
 answers. We then measure how standard RAG responds to them, which gives the baseline. Next, we design
 an approach that routes each query to a suitable strategy, gathers evidence from across the whole corpus
 rather than only from top-ranked chunks, and computes aggregate answers exactly. Finally, we evaluate the
@@ -1082,7 +1083,7 @@ report.
 \section{Research Design}
 \label{sec:design}
 
-Our study follows an \emph{experimental}, design-science approach. We developed LensRAG as the primary artifact  (Section~\ref{sec:approach}).  LensRAG was evaluated in controlled and repeatable experiments, and compared with standard RAG and long-context baselines. We choose this design for three reasons.
+Our study follows an \emph{experimental}, design-science approach. We developed LensRAG as the primary artifact  (Section~\ref{sec:approach}).  LensRAG has gone through controlled and repeatable experiments. It got compared with baseline standard RAG systems and long-context models. We choose this design for three reasons.
 This design was chosen for three reasons.
 \begin{enumerate}
   \item The hypotheses (Section~\ref{sec:rq}) are comparative and
@@ -1171,7 +1172,7 @@ Any scope that produces no supporting evidence is tracked and reported in the
 final output as a potential gap in completeness.
 
 \paragraph{Evidence extraction (step 6).}
-In this stage a mid-size LLM processes each retrieved chunk and produces structured JSON records. Every record captures the target entity, attribute, value, unit, and version, alongside the supporting text span and source chunk. A record is discarded if its quoted span cannot be found in the chunk.
+In this stage a mid-size LLM processes each retrieved chunk and produces structured JSON records. Every record captures the target entity, attribute, value, unit, and version, alongside the supporting text span and source chunk.
 
 \paragraph{Computation (step 7).}
 Depending on the type of question and the number of records in scope, LensRAG
@@ -1519,7 +1520,7 @@ $\alpha=0.05$:
   the lower bound of the 95\% interval of the difference is above $-0.05$.
 \end{itemize}
 Holm's correction is applied within each hypothesis. 
-Confidence intervals use percentile bootstraps over questions. We use 2,000 resamples with seed 42.
+Confidence intervals use percentile bootstraps over questions. We use 2,000 resamples with seed 42..
 
 \paragraph{Judge calibration.}
 The BGE reranker relevance judge threshold was selected on a development split. 
@@ -1538,7 +1539,7 @@ Each answer returns a trace. The trace includes the plan, search rounds, and cov
 These are written next to the results in \texttt{run\_config.json} and \texttt{answers\_config.json}.
 
 \paragraph{Governance controls.}
-Answers cite their evidence. Estimates are labeled and include intervals. Numbers without evidence are flagged rather than shown silently. Conflicts between documents are reported, not hidden. Self-hosting keeps documents on the organisation's own hardware.
+Answers cite their evidence. Estimates are labeled and include intervals. Numbers without evidence are flagged rather than shown silently. Conflicts between documents are reported, not hidden. Self-hosting keeps documents on your organization's hardware.
 
 \section{Threats to Validity}
 \label{sec:threats}
@@ -1764,7 +1765,7 @@ effect on answer accuracy.
 \label{sec:components}
 
 \paragraph{Mode A exact and deterministic answer estimation:}
-It estimates answers for questions whose answers are exact and deterministic. The questions whose answers are exact and deterministic are classified as model A questions.The extraction prompt asks the language model to return structured records, each backed by a verbatim excerpt from the source document. Functions such as \path{aggregate_records} calculates every number in the Mode A answer. If a aggregated results is incorrect, then the underlying records can be checked to debug for incorrect or missing entries.
+This component answers questions whose answers are exact and deterministic; these are classified as Mode A questions. The extraction prompt asks the language model to return structured records, each backed by a verbatim excerpt from the source document. Functions such as \path{aggregate_records} calculate every number in a Mode A answer. If an aggregated result is incorrect, the underlying records can be checked for incorrect or missing entries.
 
 \paragraph{Mode B --- Probabilistic answer estimation:}
 This component estimates the answers for questions with non-deterministic answers.
@@ -1794,15 +1795,15 @@ numbers.
 
 \begin{table}[htbp]
     \centering
-    \caption{Illustrative Mode B estimates}
+    \caption{Illustrative Mode B output format (Not Experimental results)}
     \label{tab:mode-b-examples}
     \begin{tabularx}{\linewidth}{@{}p{0.34\linewidth}X@{}}
         \toprule
         \textbf{Question} & \textbf{Estimated result} \\
         \midrule
         What share of 2026 grievances concerned hybrid work?
-        & An estimated 31\% (95\% confidence interval: 27--36\%),
-          based on a stratified sample of 400 out of 1,697 grievances. \\
+        & An estimated 31\% (95\% confidence interval: 24--38\%),
+          based on a stratified sample of 150 out of 1,697 grievances. \\
         \addlinespace
         Did exit sentiment become more negative after April 2026?
         & The estimated share of negative responses rose from 35\% to
@@ -1879,18 +1880,20 @@ The natural language inference (NLI) model has a 512-token input limit and can s
 \section{Deployment}
 \label{sec:deployment}
 
-\texttt{lensrag.cli} is a command line tool to ask questions to LensRAG. The LensRAG Provider selections below are by environment variable:
+\texttt{lensrag.cli} is a command-line tool for asking LensRAG questions. The language model provider is selected by an environment variable:
 \begin{itemize}
   \item Claude via the Anthropic API, with prompt caching and model
   fallbacks;
   \item any OpenAI-compatible endpoint;
   \item a local Ollama server.
 \end{itemize}
-Upon delpoyment the LensRAG connects with the provder endpoint and communicates with the Ollama server in the backend. 
-A self-hosted deployment of the fast profile will need about 22\,GB of
-accelerator memory to run the LensRAG model with 14B  parameters with four parallel channels each with the token ingestion capacity of 32k. The documents never leave the machine. The record labels are built once per corpus during indexing stage and must be
-rebuilt every time when record logs are changed. The Production related parameters such as autoscaling, monitoring, rollback are out of scope of this research. The primary objective of this research is to optimize the retrieval stage of the answering process using RAG.
-(Section~\ref{sec:scope}).
+A self-hosted deployment of the fast profile needs about 22\,GB of
+accelerator memory to run the 14B model with four parallel request slots,
+each with a 32k-token context. The quality stack also needs room for the 32B
+model. The documents never leave the machine. The record labels are built
+once per corpus at indexing time and must be rebuilt whenever the record logs
+change. Production concerns such as autoscaling, monitoring and rollback are
+out of scope of this research (Section~\ref{sec:scope}).
 
 \chapter{Results}
 \label{ch:results}
@@ -2692,11 +2695,11 @@ The corpus, gold set and code will be released with it.
 \toprule
 \textbf{Member} & \textbf{Contribution (CRediT taxonomy)} \\
 \midrule
-Member One   & Conceptualisation, methodology, writing --- original draft \\
-Member Two   & Software, architecture, deployment \\
-Member Three & Data curation, evaluation, visualisation \\
-Member Four  & Security testing, governance mapping, validation \\
-Member Five  & LLMOps, cost analysis, writing --- review \& editing \\
+Alok Kumar               & Equal contribution to all aspects of the project \\
+Bhibu Prasanna Mohapatra & Equal contribution to all aspects of the project \\
+Gautam Pandey            & Equal contribution to all aspects of the project \\
+Raghavendra Rajarao      & Equal contribution to all aspects of the project \\
+Shivakumar Athreya       & Equal contribution to all aspects of the project \\
 \bottomrule
 \end{tabularx}
 
@@ -2807,6 +2810,141 @@ where one is available and to the arXiv preprint otherwise.
 }
 
 \chapter{Prompts, Judge Instructions and Additional Results}
-Include all prompts verbatim, extended tables and figures.
+\label{app:prompts}
+
+The prompts below are copied from the source code in the project repository. Text in braces is filled in at run time.
+
+\section*{Question classification}
+\noindent Source: \path{lensrag/full/pipeline.py}
+\begin{lstlisting}[numbers=none,breaklines=true,breakatwhitespace=true,columns=fullflexible,keepspaces=true,basicstyle=\ttfamily\footnotesize]
+Classify a question about this corpus ({domain description}) and extract its parameters. Return JSON {qtype, named, excluded, versions, direction, k, threshold, comparator}. qtype is one of: {', '.join(QUERY_TYPES)}. local = one fact from one or few passages; count = how many entities; extremum = single highest/lowest; rank = ordered list or top-K; filter = entities meeting a condition; aggregate = average or share over records; comparison = values compared across periods or entities; temporal = value at a point in time; version_diff = differences between versions; theme = common categories/topics; sentiment_shift = sentiment change over time; conflict = contradictions between documents. named / excluded: objects mapping an entity type to the names (from the supplied inventory only) that the question names / excludes. versions: like "3.0". direction: desc for highest-first, asc for lowest-first. k: the number asked for ("top three" = 3) or null. threshold: the number in a condition or null; comparator: gte|gt|lte|lt|eq or null. Never invent values.
+\end{lstlisting}
+
+\section*{Passage relevance filter}
+\noindent Source: \path{lensrag/full/pipeline.py}
+\begin{lstlisting}[numbers=none,breaklines=true,breakatwhitespace=true,columns=fullflexible,keepspaces=true,basicstyle=\ttfamily\footnotesize]
+Decide for each passage whether it contains evidence that helps answer the question for the given scope; a passage covering several entities (e.g. a table of all countries) is relevant if it covers the scope's entity. Return JSON {passages:[{index, relevant:boolean, records:[{entity, attribute, value, evidence_span}]}]}. 
+\end{lstlisting}
+
+\section*{Evidence extraction}
+\noindent Source: \path{lensrag/full/pipeline.py}
+\begin{lstlisting}[numbers=none,breaklines=true,breakatwhitespace=true,columns=fullflexible,keepspaces=true,basicstyle=\ttfamily\footnotesize]
+For relevant passages extract explicit facts as records: entity is the {entity types} (or other entity) the fact is about; value is a JSON number when numeric (units belong in attribute), true/false for yes/no criteria, otherwise a short string; evidence_span must be copied verbatim from the passage. Extract only facts about the scope's entity (all entities when the scope is 'all'). Do not infer missing facts.
+\end{lstlisting}
+
+\section*{Matching criteria to table attributes}
+\noindent Source: \path{lensrag/full/pipeline.py}
+\begin{lstlisting}[numbers=none,breaklines=true,breakatwhitespace=true,columns=fullflexible,keepspaces=true,basicstyle=\ttfamily\footnotesize]
+The question lists several yes/no criteria. Pick the table attribute(s) that state each criterion; return JSON {criteria:[{criterion, attribute_ids:[int], required:boolean}], answerable:boolean}. required is false when the question asks for the criterion to be absent ('a gym but no creche': the creche has required false). answerable is false when a criterion has no matching attribute.
+\end{lstlisting}
+
+\section*{Matching a quantity to table attributes}
+\noindent Source: \path{lensrag/full/pipeline.py}
+\begin{lstlisting}[numbers=none,breaklines=true,breakatwhitespace=true,columns=fullflexible,keepspaces=true,basicstyle=\ttfamily\footnotesize]
+Pick the table attribute(s) that state the quantity the question asks about. Several ids may be the same quantity worded differently in different documents; return all of those. Return JSON {attribute_ids:[int], answerable:boolean}. answerable is false when none of them is the asked quantity (a related but different quantity is not enough: annual leave days are not office days).
+\end{lstlisting}
+
+\section*{Document-metadata queries}
+\noindent Source: \path{lensrag/full/pipeline.py}
+\begin{lstlisting}[numbers=none,breaklines=true,breakatwhitespace=true,columns=fullflexible,keepspaces=true,basicstyle=\ttfamily\footnotesize]
+Decide whether the question is about which documents exist in a corpus, using only each document's metadata (type, title, version, country, office, dates, status), and if so map it to a query. Questions about values or rules stated INSIDE documents (allowances, leave days, office days, benefits, whether something is permitted, conflicts between documents) are NOT answerable here. Return JSON {answerable, operation, filters, target, minus_filters}. operation: count (documents matching filters) | count_distinct (distinct target values) | list (distinct target values). filters / minus_filters: [{field, op, value}], op eq | ne | in | contains | gte | gt | lte | lt; dates are ISO strings. minus_filters: documents whose target values are removed from the list ('countries in version 3.0 but not in version 2.0'). target: the field to list or count distinct values of, or 'document' to list documents. Use field values exactly as listed. Version start dates are given for questions like 'after version 3.0 came into force'.
+\end{lstlisting}
+
+\section*{Theme and sentiment map step}
+\noindent Source: \path{lensrag/full/pipeline.py}
+\begin{lstlisting}[numbers=none,breaklines=true,breakatwhitespace=true,columns=fullflexible,keepspaces=true,basicstyle=\ttfamily\footnotesize]
+For each passage, list the query-relevant themes or categories as short labels, its sentiment (positive|negative|neutral|mixed|null) and a verbatim evidence_span. Return JSON {items:[{index, labels:[], sentiment, evidence_span}]}. Do not invent.
+\end{lstlisting}
+
+\section*{Record-field queries}
+\noindent Source: \path{lensrag/full/pipeline.py}
+\begin{lstlisting}[numbers=none,breaklines=true,breakatwhitespace=true,columns=fullflexible,keepspaces=true,basicstyle=\ttfamily\footnotesize]
+Map the question to a query over structured record fields, or say it cannot be answered from them. The records are already restricted to the question's entities and periods; do not filter on those again unless a field is the only way to express them. Return JSON {answerable, operation, filters, target, condition, minus_condition, k, group_by}. operation: count | sum | mean | share | net_share | mode | top_k | rank_groups | max_group | min_group. filters, condition and minus_condition: lists of {field, op, value} with op eq | ne | contains | in | gte | gt | lte | lt; use field values exactly as listed. target: the field to average, sum or take the most common value of. share = fraction of the filtered records that meet condition. mode = most common value of target; top_k = the k most common. rank_groups / max_group / min_group rank groups by their number of records. group_by: none (one answer over all records) | period (one answer per period: use it to compare periods or to find the month/quarter with the most) | entity (one per country/office scope) | a field name. answerable is false when the needed information is not a field, e.g. sentiment or tone of free text. To rank or compare countries/offices by how many records they have, use operation rank_groups (or max_group) with group_by entity. To rank groups by a share, give condition; by a net score (share meeting condition minus share meeting minus_condition, e.g. promoters minus detractors), give condition and minus_condition. operation net_share = that net score for one answer. Add a filter only for a condition the question states in words; never filter on a field just because it exists. Example: 'How many leave tickets were raised?' -> {answerable:true, operation:count, filters:[{field:title, op:eq, value:<the leave category as listed>}], group_by:none}. Example: 'Which category was most common?' -> {answerable:true, operation:mode, target:title, filters:[], group_by:none}.
+\end{lstlisting}
+
+\section*{Per-record labelling for a question}
+\noindent Source: \path{lensrag/full/pipeline.py}
+\begin{lstlisting}[numbers=none,breaklines=true,breakatwhitespace=true,columns=fullflexible,keepspaces=true,basicstyle=\ttfamily\footnotesize]
+Label each record for the question. Return JSON {records:[{index, applies, value, evidence_span}]}: applies is true if the record is one the question is about (right type, entity and period); {what}; evidence_span is copied verbatim from the record. Judge each record independently.
+\end{lstlisting}
+
+\section*{Answer generation}
+\noindent Source: \path{lensrag/full/pipeline.py}
+\begin{lstlisting}[numbers=none,breaklines=true,breakatwhitespace=true,columns=fullflexible,keepspaces=true,basicstyle=\ttfamily\footnotesize]
+Answer only from supplied evidence. Cite every material claim using [doc_id]. If evidence is insufficient, say so. Prefer current/in-force documents; mention superseded or announced values when they differ.
+\end{lstlisting}
+
+\section*{Claim-support judge}
+\noindent Source: \path{lensrag/full/pipeline.py}
+\begin{lstlisting}[numbers=none,breaklines=true,breakatwhitespace=true,columns=fullflexible,keepspaces=true,basicstyle=\ttfamily\footnotesize]
+Check whether each answer claim is supported by supplied evidence spans and doc IDs. Return JSON {supported:boolean, unsupported_claims:[], notes:string}. Be conservative.
+\end{lstlisting}
+
+\section*{Reduce step for insights}
+\noindent Source: \path{lensrag/synthesis.py}
+\begin{lstlisting}[numbers=none,breaklines=true,breakatwhitespace=true,columns=fullflexible,keepspaces=true,basicstyle=\ttfamily\footnotesize]
+You write insights that answer the question from the supplied notes and computed statistics. Return JSON {"insights": [{"key": short canonical label of the insight (3-6 words), "text": one or two sentences, "citations": [doc_id, ...]}]}. Use only numbers that appear in the computed statistics or notes; never compute new ones. Cite the doc_ids whose evidence supports each insight. Give at most {max_insights} insights, most important first.
+\end{lstlisting}
+
+\section*{Record sentiment labels}
+\noindent Source: \path{lensrag/record_labels.py}
+\begin{lstlisting}[numbers=none,breaklines=true,breakatwhitespace=true,columns=fullflexible,keepspaces=true,basicstyle=\ttfamily\footnotesize]
+Label the overall sentiment each record expresses about the employer: positive, neutral, negative or mixed. Judge the person's own words and the interviewer's or respondent's described tone, not the topic alone (a comment about pay can be positive). mixed = clearly both. Return JSON {labels:[...]} with one label per record, in order.
+\end{lstlisting}
+
+\section*{Conflict-scan judge: system message}
+\noindent Source: \path{lensrag/conflict_scan.py}
+\begin{lstlisting}[numbers=none,breaklines=true,breakatwhitespace=true,columns=fullflexible,keepspaces=true,basicstyle=\ttfamily\footnotesize]
+You compare rows from tables in an organisation's documents. Answer only with JSON.
+\end{lstlisting}
+
+\section*{Conflict-scan judge: user message}
+\noindent Source: \path{lensrag/conflict_scan.py}
+\begin{lstlisting}[numbers=none,breaklines=true,breakatwhitespace=true,columns=fullflexible,keepspaces=true,basicstyle=\ttfamily\footnotesize]
+Row A comes from {a_doc} ({a_scope}):
+  {a}
+
+Candidate rows from the main policy documents:
+{cands}
+
+Which candidate states the same entitlement, amount, rate or limit as row A, for the same group of
+people, so that the two values should agree unless one document is out of date? The values may
+differ; judge only what the rows are about. A different benefit, a different employee group or
+grade, a different country or a different period is not the same. Answer {{"match": <candidate
+number>}} or {{"match": null}} when none is the same.
+\end{lstlisting}
+
+\section*{Baseline and retrieval-only answering}
+\noindent Source: \path{lensrag/answers.py}
+\begin{lstlisting}[numbers=none,breaklines=true,breakatwhitespace=true,columns=fullflexible,keepspaces=true,basicstyle=\ttfamily\footnotesize]
+Answer the HR question using only the context below. If the context is insufficient, give your best answer from it anyway.
+
+CONTEXT:
+{json.dumps(context, ensure_ascii=False)}
+\end{lstlisting}
+
+\section*{Answer format conversion}
+\noindent Source: \path{lensrag/answers.py}
+\begin{lstlisting}[numbers=none,breaklines=true,breakatwhitespace=true,columns=fullflexible,keepspaces=true,basicstyle=\ttfamily\footnotesize]
+Convert this answer to the requested format without changing its content. Return JSON {"answer": ...} where answer is {FORMAT_INSTRUCTIONS.get(fmt, 'a short answer')}.
+\end{lstlisting}
+
+\section*{JSON instruction added for the Claude provider}
+\noindent Source: \path{lensrag/full/claude_llm.py}
+\begin{lstlisting}[numbers=none,breaklines=true,breakatwhitespace=true,columns=fullflexible,keepspaces=true,basicstyle=\ttfamily\footnotesize]
+Respond with one JSON object only: no prose before or after it and no code fences.
+\end{lstlisting}
+
+\section*{Required answer formats}
+\noindent Source: \path{lensrag/answers.py}
+\begin{lstlisting}[numbers=none,breaklines=true,breakatwhitespace=true,columns=fullflexible,keepspaces=true,basicstyle=\ttfamily\footnotesize]
+value: a single number (no units) or, if not numeric, a short string
+ratio: a number between 0 and 1
+set: a JSON list of names, in any order
+list: a JSON list of names
+tuple: a JSON list [name, number]
+ranked_list: a JSON list of [name, number] pairs in ranked order
+text: one sentence that starts with 'Yes' or 'No' when the question is a yes/no question
+\end{lstlisting}
 
 \end{document}
