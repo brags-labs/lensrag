@@ -145,7 +145,7 @@
     Bhibu Prasanna Mohapatra  & Research design                & PES2PGE25DS014  \\
     Gautam Pandey &      Research design                & PES2PGE25DS022 \\
     Raghavendra Rajarao  & Research design     & PES2PGE25DS069 \\
-    Shivakumar Athreya  & Research design & PESPGE2025DS084 \\
+    Shivakumar Athreya  & Research design & PES2PGE25DS084 \\
     \bottomrule
   \end{tabularx}
 
@@ -297,11 +297,7 @@ can be found in one or a few documents. However, they perform poorly on
 questions that require collating information by scanning all the documents in
 the corpus, for example ``How many documents mention a data breach?'' or
 ``What are the main themes across all reviews?''. \citet{luo2025globalrag}
-demonstrate that existing RAG architectures perform poorly on such global
-queries, producing fluent and confident but factually wrong outputs. This
-failure is especially critical in high-stakes domains such as healthcare, law
-and finance, where global reasoning over entire document collections carries
-significant decision-making value.
+in their paper on benchmarking corpus-level reasoning show clearly that local RAG, with its limited retrieval, performs poorly on corpus or global-level queries, yet still replies with a fluent and confident answer that is mostly incorrect. Such low accuracy on global queries is unacceptable in critical domains such as finance, law and healthcare, where corpus-level answers carry significant weight in decision making.
 
 Ongoing research in this field has shown improvements on aggregation queries.
 Structured RAG (S-RAG) converts the documents into database records while
@@ -322,28 +318,10 @@ policy corpora contain features that make such questions difficult:
 country-specific addenda, exceptions attached to general rules,
 cross-references between chapters, and superseded versions of the same policy
 that remain in circulation. We therefore construct an HR policy corpus for a
-fictional multinational, BragsLabs. Its
-core is a 47-chapter policy manual (about 41{,}000 words and 98 tables)
-covering global policies, cross-border rules and addenda for ten countries,
-extended with earlier policy versions, circulars, and synthetic helpdesk
-tickets, grievances and exit notes. A local question on this corpus, such as
-``How many days of paternity leave do employees in India receive?'', is
-answered by a single section of the India addendum. A global question, such
-as ``How many countries offer more than 20 days of annual leave?'' or ``Which
-three countries have the longest notice period?'', requires finding the
-relevant clause in every country addendum, extracting comparable values and
-computing an exact count or ranking. Thematic and sentiment questions, such
-as ``What are the most common themes in grievances raised this year?'' or
-``How has sentiment in exit notes changed since the revised leave policy?'',
-require reading across hundreds of free-text records. The research proceeds in
-three stages:
+fictional multinational, BragsLabs. The test dataset is a collection of ~501 documents with cumulative ~1.5 million words that include several global policy documents with multiple policy document versions, circulars, FAQs, reports, benefits, grievances, surveys and reports for several countries. This fictional dataset is used throughout this research to baseline the results with local RAG and will help establish results with any improvements based on a new algorithm that will improve accuracy when answering global or corpus-level queries. A specific question on this fictional collection of documents, such as "How many days of paternity leave do employees in India receive?", is expected to be answered as a local RAG by a single section of the India policy document. Whereas, a global question, such as "How many countries offer more than 20 days of annual leave?" or "Which three countries have the longest notice period?", requires RAG to process policy documents from multiple countries, identify information from specific and applicable clause sections, extract values, list all values and compute and rank them in order to respond to this query. Such queries cannot be answered based on top-k chunks that local RAG approaches unless there is a specific chunk which has a direct answer to the question. Through this corpus-level reasoning, we are also aiming to address thematic and sentiment questions, such as "What are the most common themes in grievances raised this year?" or "How has sentiment in exit notes changed since the revised leave policy?", and this requires reading several free text corpus documents and processing them in order to be able to respond with high accuracy. This research is conducted in three stages: 
 \begin{enumerate}
-  \item \textbf{Baseline.} Build a domain-specific test set of local and
-  aggregation queries over the BragsLabs corpus, with ground-truth answers
-  derived independently of the systems under test, and run standard top-$k$
-  RAG and long-context prompting on it. This documents where and how the
-  baselines fail and provides the comparative reference for later stages.
-  \item \textbf{Architecture and algorithm.} Design a retrieval and
+  \item \textbf{Create baseline}. Build domain-specific test queries for both local and corpus or aggregation queries that use the BragsLabs corpus. The correct or ground truth answers are recorded separately for validation. We will then extract responses from standard RAG based on top-K chunks. This becomes a baseline reference on how corpus or aggregation queries perform poorly and will become a comparative reference to measure against improvements, if any, against LensRAG.
+  \item \textbf{New Architecture and Algorithm.} Design a retrieval and
   aggregation method (Section~\ref{sec:approach}) that enriches each chunk
   with its document context before embedding, retrieves for coverage rather
   than only relevance, and computes aggregate answers deterministically at
@@ -360,23 +338,14 @@ framework will include an aggregation accuracy metric (correctness of the
 aggregated answer), a hit rate or retrieval recall metric (the share of
 required evidence that was retrieved), and a faithfulness rate (the share of
 statements in the generated response that are supported by facts in the
-corpus). It will also report token cost per query and latency, giving a
-comprehensive performance report on the sample datasets.
+corpus). 
 
 \subsection{Recommended Approach}
 \label{sec:approach}
+Through this research, we propose \emph{LensRAG} [Long-range ENriched Search for Retrieval-Augmented Generation], and in this proposed method, changes are in three areas: what is embedded, what and how much is retrieved, and how and where the final computation is completed. This is unlike structured-RAG \citep{koshorek2025srag}, as it does not have a pre-defined schema to capture information in a database from the corpus before chunk embedding during the ingestion process. Its structured data come from two sources only: short-lived evidence records created for a single query, and the tables, labelled record fields and document metadata already present in the documents, which generic patterns read once at index time (Section~\ref{sec:architecture}). Every value from either source points back to the passage it came from.
 
-We propose \emph{LensRAG} (Long-range ENriched Search for
-Retrieval-Augmented Generation). The method keeps the corpus as text and a vector
-index, as in standard RAG, and changes three things: what is embedded, how
-much is retrieved, and where the final computation happens. Unlike S-RAG
-\citep{koshorek2025srag}, it defines no schema and generates no SQL. The
-structure it uses comes from two places: evidence records extracted for a
-single query, and, in the implementation, the tables, labelled record fields
-and document metadata that the documents already state, read once at index
-time by generic patterns (Section~\ref{sec:architecture}). Every value in
-either keeps the passage it came from, and a question that this structure
-cannot express falls back to retrieval.
+
+
 
 \paragraph{Ingestion: context-enriched indexing.}
 Each document is parsed into a tree of chapters, sections and tables, so that
@@ -392,24 +361,7 @@ metadata in an entity list that records, for example, every country that has
 an addendum.
 
 \paragraph{Query time.}
-Figure~\ref{fig:pipeline} summarises the query pipeline. A router classifies
-the query. Local queries follow the standard retrieve--rerank--generate path.
-For global queries, the query is expanded into one sub-query per relevant
-entity, taken from the entity list, and retrieval continues until no new
-relevant entities are found, rather than stopping at a fixed $k$. An LLM then
-checks each candidate passage against the query condition and extracts the
-required value with its supporting evidence span. Counts, extrema, rankings
-and top-$k$ lists are computed in code over these records. Theme and
-sentiment queries instead use a map--reduce step: each passage is labelled
-with themes or sentiment, labels are grouped (for sentiment shift, by time
-period), and the groups are summarised. Finally, a verification step checks
-completeness against the entity list, flags conflicting values from different
-sections or policy versions, and confirms that every statement in the answer
-is backed by an evidence span.
-The method is model-agnostic: each stage in Figure~\ref{fig:pipeline} names
-the role of the model it needs, and candidate open-source and API models for
-each role are listed in Table~\ref{tab:models} (Section~\ref{sec:architecture}).
-
+Figure ~\ref{fig:pipeline} summarizes the query pipeline. A router classifies the query. Local queries follow the standard retrieve–re-rank–generate path. For global queries, the query is expanded into one sub-query per relevant entity, taken from the entity list, and retrieval continues until no new relevant entities are found, rather than stopping at a fixed k. An LLM then checks each candidate passage against the query condition and extracts the required value with its supporting evidence span. Counts, extrema, rankings and top-$k$ lists are computed in code over these records. Our research aims to address theme or sentiment queries, and this will be approached with a map-reduce step by labelling each passage with theme or sentiment; then labels are grouped – for sentiment shift along with time period – and the groups are then summarized. The last step of validation checks for a complete response, flags conflicting responses from different sections or policy revisions, and confirms that every response to the aggregation query in the answer is backed by evidence, to minimize hallucinations. This approach is model-agnostic. Figure ~\ref{fig:pipeline} highlights every stage with the names of the models it uses, and open-source and API models for each role are listed in Table ~\ref{tab:models} (Section~\ref{sec:architecture}). 
 
 \begin{figure}[p]
 \centering
@@ -531,10 +483,7 @@ there is still an opportunity to address and measurably bridge the gaps. This pr
 to solve this problem, and we aim to improve the responses to aggregation queries on baselined datasets,
 paving the way for further research in this area.
 
-To address this problem, the project uses the enterprise HR domain as its baselined dataset. We build
-an HR policy corpus for a fictional multinational, BragsLabs.
-It consists of a 47-chapter policy manual with ten country addenda, extended with earlier policy versions
-and related documents. On this corpus we create a set of specific and aggregation queries with verifiable
+To address this problem, the project uses the enterprise HR domain as its baselined dataset. We built an HR policy corpus for a fictional multinational, BragsLabs. The test dataset is a collection of 501 documents with cumulative 1.5 million words that include several global policy documents with multiple policy document versions, circulars, FAQs, reports, benefits, grievances, surveys and reports for several countries. On this corpus we create a set of specific and aggregation queries with verifiable
 answers. We then measure how standard RAG responds to them, which gives the baseline. Next, we design
 an approach that routes each query to a suitable strategy, gathers evidence from across the whole corpus
 rather than only from top-ranked chunks, and computes aggregate answers exactly. Finally, we evaluate the
@@ -665,21 +614,20 @@ addresses, and Section~\ref{sec:positioning} positions the proposed method.
 \label{sec:foundations}
 
 \subsection{Retrieval-Augmented Generation}
-Retrieval-augmented generation (RAG) couples a parametric language model with
-a non-parametric document store. A retriever selects passages relevant to the
-query, and the LLM model conditions its answer on them. The original
-formulation combined a neural retriever with a sequence-to-sequence generator
-and explored two variants, RAG-Sequence and RAG-Token, establishing the
-principle that generation can be conditioned on external evidence
+Retrieval-augmented generation (RAG) combines a parametric language model i.e LLM with
+a non-parametric document store i.e our private data. A retriever selects relevant passages for the
+query, and the LLM model generates its answer using these passages. A neural retriever and a sequence-to-sequence generator
+combine and explore two variants, RAG-Sequence and RAG-Token, establishing the
+principle that generation can be based on external evidence
 retrieved rather than relying entirely on parametric knowledge \citep{lewis2020rag}.
-RAG has since become the default way to ground large language models (LLMs)
-in private or frequently changing knowledge, because it reduces hallucination
+RAG has become the default way to ground large language models (LLMs)
+in private knowledge that constantly changes, because it reduces hallucination
 and allows sources to be updated without retraining
 \citep{gao2023ragsurvey}. A typical pipeline splits documents into fixed-size
-chunks, embeds them, retrieves the top-$k$ most similar chunks for a query,
-and passes them to the LLM as context. The corpus-level approaches reviewed in
-this chapter extend that principle by changing how the external collection is
-structured, searched, and checked.
+chunks, embeds them, retrieves the top-$k$ most similar chunks for a question or query,
+and passes them to the LLM as context. The corpus-level approaches in
+this chapter are reviewed to extend that principle by changing how the external data is
+structured, searched, and verified.
 
 \subsection{Known Limitations of Standard RAG}
 An experience report from three case studies and a survey of the field have
@@ -799,13 +747,13 @@ when the evidence is insufficient \citep{zhang2024hirag}.
 smaller information needs, retrieve passages for each sub-question, merge the
 candidates and apply cross-encoder reranking; this makes implicit evidence
 requirements visible and improves coverage, at the cost of more retrieval
-operations and a larger candidate set. \citet{petcu2026exploration} treat
-decomposition as a multi-armed bandit: retrieving one document at a time
-builds a belief about each sub-query's usefulness, and under a fixed budget
-the system decides whether to keep exploiting a promising sub-query or
-explore another. SParC-RAG
-coordinates sequential refinement and parallel exploration of distinct
-sub-queries over a shared global context, aiming to keep the benefits of
+operations and a larger candidate set. \citet{petcu2026exploration} frame
+decomposition as a multi-armed bandit: documents are fetched one by one, each
+fetch updates an estimate of how useful its sub-query is, and with a fixed
+retrieval budget the system chooses between staying with a sub-query that
+looks promising and trying a different one. SParC-RAG
+alternates between refining a query step by step and pursuing several
+distinct sub-queries in parallel, with one global context shared across them, aiming to keep the benefits of
 exploration without letting the evidence set grow without control
 \citep{yang2026sparcrag}. These studies show the value of focused,
 decomposed retrieval, but each additional query, tool call or reasoning step
@@ -820,8 +768,8 @@ well. \citet{zheng2026migrascope} argue that standard scores such as recall and
 Mean Reciprocal Rank say little about what each retriever adds when several
 are combined. Their benchmark, MIGRASCOPE, uses mutual-information measures
 to estimate how much a retriever overlaps with, complements or adds to the
-others; in their experiments, for example, graph-based retrievers are largely
-redundant with each other while BM25 remains complementary. \citet{peng2026neocorrag} show that
+others; in their experiments, for example, graph-based retrievers mostly
+duplicate one another, whereas BM25 still contributes evidence the others miss. \citet{peng2026neocorrag} show that
 high recall does not necessarily produce accurate answers, introduce the
 Recall Conversion Rate, and use evidence chains in NeocorRAG to remove
 distractions and make connections between facts explicit. TRACE converts
@@ -1134,10 +1082,7 @@ report.
 \section{Research Design}
 \label{sec:design}
 
-The study is \emph{experimental}, within a design-science frame. The artefact
-is LensRAG (Section~\ref{sec:approach}). It is evaluated in controlled,
-repeatable experiments against standard retrieval-augmented generation (RAG)
-and long-context baselines on a corpus whose ground truth is known exactly.
+Our study follows an \emph{experimental}, design-science approach. We developed LensRAG as the primary artifact  (Section~\ref{sec:approach}).  LensRAG was evaluated in controlled and repeatable experiments, and compared with standard RAG and long-context baselines. We choose this design for three reasons.
 This design was chosen for three reasons.
 \begin{enumerate}
   \item The hypotheses (Section~\ref{sec:rq}) are comparative and
@@ -1176,27 +1121,25 @@ nine steps of Section~\ref{sec:approach}:
 \end{itemize}
 The rest of this section describes each component and why it was chosen. The
 models are listed in Table~\ref{tab:models} (candidates) and
-Table~\ref{tab:used-models} (models actually used).
+Table~\ref{tab:experimental-models} (models actually used).
 
-\paragraph{Ingestion and context enrichment (steps 1--2).}
+\paragraph{Steps 1--2: Data ingestion and context enrichment.}
 Documents are Markdown files with YAML front matter (document id, type,
-country, version, effective date, period, status). Each document is split at
-its headings into sections. A section longer than 260 words is split again at
-paragraph boundaries, and very long passages are cut into 260-word windows
-with a 40-word overlap. Markdown tables are never split. Each chunk receives
-a context header, for example:
-\begin{quote}\small\ttfamily\raggedright
-Document: Chapter 41. Germany addendum [POL-DE] | Type: policy | Section:
-Leave | Scope: DE | Version: 3.0 | Status: current | Entities: Germany
-\end{quote}
-The header is embedded together with the chunk text. During ingestion an
-\emph{entity inventory} is built: every country, office, policy version and
-period found in the corpus, with aliases. Entity types, field mappings,
-status words and record types are declared in a domain configuration file
-(YAML). This keeps the method from being tied to HR; a second configuration
-for a legal corpus demonstrates this. Chunks, their metadata and their
-vectors are persisted in ChromaDB, so the 13{,}187-chunk tier-L index is
-built once and reused.
+country, version, effective date, period, status). Each file is first split at
+its headings into sections. If a section is longer than 260 words, it is split
+based on paragraphs. Large paragraphs are cut into 260-word pieces with a
+40-word overlap so sentences do not lose context. Tables in the document are
+never split. Every chunk gets a short summary header embedded with it (for
+example: \texttt{Document: Chapter 41... | Section: Leave | Scope: DE |
+Version: 3.0 | Entities: Germany}). This ensures each chunk knows which
+document, country, and version it came from. During ingestion, the system builds
+an entity list (master list) of every country, office, version, and time period
+mentioned. It also saves aliases along with it so it can recognize variations.
+Rules (such as entity types and status words) are stored in a separate YAML
+settings file. This makes LensRAG flexible and allows it to work on any topic,
+not just HR. Chunks, metadata, and vector embeddings are stored in ChromaDB. For
+example, for the largest dataset (Tier L), this creates 13{,}187 chunks once,
+so the index can be reused without rebuilding it every time.
 
 \paragraph{Hybrid retrieval.}
 Every method uses the same hybrid retriever: BM25 for exact terms (policy
@@ -1204,74 +1147,72 @@ names, document ids, numbers) plus a dense or TF-IDF similarity, combined by
 rank fusion. Dense retrieval uses BGE-M3 \citep{chen2024bgem3}, a
 multilingual embedding model that runs locally.
 
-\paragraph{Planning and entity decomposition (steps 3--4).}
+\paragraph{Steps 3--4:Planning and entity decomposition.}
 A small LLM classifies the question into one of the twelve question types and
 extracts its parameters: attribute, condition, period, version and
-aggregation. Entities named in the question are matched to the inventory by
-lookup. An optional spaCy named-entity recogniser with fuzzy matching catches
-spelling variants and possessives. For a global question with no named
+aggregation. The system matches the entities in the question against pre-defined entity inventory. If an exact match fails, an optional spaCy Named Entity Recognition (NER) model identifies candidate entity spans in the query. For a global question with no named
 entity, the scope is every inventory entity of the relevant type (for
 example, all ten countries with an addendum). Superseded versions are
 excluded unless the question asks about a version or a date.
 
 \paragraph{Coverage-oriented retrieval (step 5).}
-Each entity scope is searched separately. The retriever fetches one page of
-five chunks per scope per round, and paging continues until a round yields no
-new relevant chunk. The relevance judgement comes from one of three sources:
+The retriever searches each entity scope separately rather than all at once.
+In every round, it fetches five chunks per scope and continues paging until a
+round returns no new relevant chunks. Depending on the setup, relevance is
+decided in one of three ways:
 \begin{itemize}
-  \item the LLM filter in the full pipeline;
-  \item a cross-encoder in the retrieval benchmark: BGE-reranker-v2-m3, with
-  a threshold calibrated on held-out questions
-  (Section~\ref{sec:eval});
-  \item for local questions, a reranker in place of the LLM judge.
+  \item by an LLM in the full pipeline;
+  \item by the BGE-reranker-v2-m3 cross-encoder during retrieval benchmarks
+  (using a threshold calibrated on held-out queries; see
+  Section~\ref{sec:eval});
+  \item by a reranker (for local questions).
 \end{itemize}
-A scope that yields no relevant evidence is recorded and later reported as a
-possible gap in completeness.
+Any scope that produces no supporting evidence is tracked and reported in the
+final output as a potential gap in completeness.
 
 \paragraph{Evidence extraction (step 6).}
-A mid-size LLM reads each retrieved chunk and returns JSON evidence records.
-Each record holds the entity, attribute, value, unit, version, the supporting
-text span and the chunk id. Records whose span does not occur in the chunk
-are discarded.
+In this stage a mid-size LLM processes each retrieved chunk and produces structured JSON records. Every record captures the target entity, attribute, value, unit, and version, alongside the supporting text span and source chunk. A record is discarded if its quoted span cannot be found in the chunk.
 
 \paragraph{Computation (step 7).}
-The answer is computed in one of three modes, chosen from the question type
-and the number of records in scope:
+Depending on the type of question and the number of records in scope, LensRAG
+picks one of three ways to compute the answer:
 \begin{itemize}
-  \item \emph{Mode A, exact.} Counts, extrema, rankings, top-$k$, filters,
-  sums and categorical tallies are computed in Python over the evidence
-  records, never by the LLM.
-  \item \emph{Mode B, estimated.} This mode handles questions over record logs
-  too large to read in full (for example, 6{,}038 helpdesk tickets). LensRAG
-  draws a stratified random sample of 150 records and labels each one three
-  times. It reports a point estimate with a 95\% interval: Wilson intervals
-  for proportions and a stratified bootstrap for means, both with a
-  finite-population correction. Sentiment can be labelled with a RoBERTa
-  classifier, giving soft labels.
-  \item \emph{Mode C, generated.} Theme and insight questions use map--reduce.
-  The reduce step is repeated five times and only claims that appear in a
-  majority of runs are kept. Each claim carries its support and citations,
-  and any number in the generated text that is absent from the evidence is
-  flagged.
+  \item \emph{Mode A: Exact Math (Python Code).} Python code is used for
+  counting, adding, ranking, top-$k$, or filtering structured facts. No LLM is
+  used here.
+  \item \emph{Mode B: Smart Sampling (Statistical Estimation).} This mode is
+  used when there are far too many records to read every single one (such as
+  6{,}038 helpdesk tickets). Instead of reading all 6{,}038 tickets, it picks a
+  balanced random sample of 150 tickets and checks each one three times (or
+  uses a fast classifier called RoBERTa to score mood/sentiment). It then
+  calculates an estimated overall percentage or average, plus a 95\% confidence
+  range adjusted for the total number of tickets.
+  \item \emph{Mode C: Summarizing Themes (Map--Reduce).} This mode is used for
+  broad, open-ended questions asking for themes, summaries, or insights. It
+  summarizes small batches of records first (Map), then combines those
+  summaries into a final list of key themes (Reduce). To prevent AI
+  hallucinations, it repeats the final combining step five times and keeps only
+  the points that appear in the majority of runs.
 \end{itemize}
 
 \paragraph{Verification and answer (steps 8--9).}
-The verifier checks three things:
+Before generating the final output, the system checks three things:
 \begin{itemize}
-  \item \emph{completeness:} every scope in the plan has evidence;
-  \item \emph{consistency:} the same attribute does not carry different
-  values in different documents. Values that differ across versions are
-  resolved by version and effective date rather than reported as conflicts;
-  \item \emph{provenance:} every number in the answer traces back to an
-  evidence record.
+  \item \emph{Completeness:} whether every scope in the plan is covered.
+  \item \emph{Consistency:} whether the same attribute gives different values in
+  different documents. If a value changed because a newer document replaced an
+  older one, it picks the newest version instead of calling it a mistake.
+  \item \emph{Provenance:} whether every single number in the answer links
+  directly back to a record in the system.
 \end{itemize}
-An optional DeBERTa-v3-large natural-language-inference model checks each
-answer sentence against focused premises built from the evidence. A strong
-LLM then writes the answer with citations and any flags.
+An optional AI fact-checker (DeBERTa-v3-large) checks every sentence of the
+answer, comparing each sentence against short facts taken directly from the
+evidence. An LLM then writes the final answer, including source citations and
+any warning flags.
 
 \paragraph{Model routing.}
-Each LLM call names a \emph{role}: classify, extract, map, reduce, verify or
-answer. A routing layer sends each role to its own model. This puts the
+Every LLM call is tagged with a specific job: classify, extract, map, reduce, verify, or answer. A routing layer then sends each job to the specific model. 
+This puts the
 cheap, high-volume steps on small models, as Table~\ref{tab:models}
 proposes. Providers are interchangeable: the same code runs on Claude, on
 any OpenAI-compatible endpoint, or on local models served by Ollama.
@@ -1341,7 +1282,7 @@ sends up to four LLM calls in parallel within a retrieval round.
 \begin{table}[htbp]
 \centering\small
 \caption{Candidate models for each stage of the LensRAG query pipeline.
-The models used in the experiments are listed in Table~\ref{tab:used-models}.}
+The models used in the experiments are listed in Table~\ref{tab:experimental-models}.}
 \label{tab:models}
 \setstretch{1.1}
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.1cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
@@ -1397,31 +1338,27 @@ files and about 1.52 million words, with no real people or employee data
 \end{itemize}
 
 \paragraph{Construction.}
-The corpus is generated \emph{ledger first}, by standard-library Python
-scripts with a fixed seed:
-\begin{enumerate}
-  \item The facts are generated first and stored as JSON ledgers: every
-  policy value by country and version, circulars, key events, planted
-  conflicts, and every individual record with its category, date, sentiment
-  label and resolution time.
-  \item The documents are then rendered from the ledger with templates.
-  \item A validator runs about 2{,}700 checks: that the text agrees with the
-  ledger, that the planted conflicts are present, that record counts are
-  correct and that every evidence id exists.
-\end{enumerate}
+We built the corpus from structured data instead of directly generating text.
+Standard Python scripts with a fixed seed kept everything reproducible. First,
+we generate all the facts and save them in JSON ledgers. These cover policy
+values by country and version, circulars, key events. The conflicts we
+planted on purpose. They also include every individual record along with its
+category, date, sentiment label, and resolution time. Next, we used templates
+to turn those ledgers into actual documents. At the end, we ran a validator
+with roughly 2{,}700 checks. It made sure the text matched the ledger, the
+planted conflicts showed up, the record counts added up, and every evidence ID
+existed.
 
 \paragraph{Planted signals.}
-The corpus contains deliberate signals for a system to find:
-\begin{itemize}
-  \item \emph{Events with measurable effects.} The rise from two to three
-  hybrid office days on 1 April 2026 increases hybrid tickets and grievances,
-  and makes exit sentiment more negative. The migration to a new expense
-  module raises reimbursement volumes and resolution times.
-  \item \emph{Conflicts.} Twelve conflicts are planted: an internal
-  inconsistency in India sick leave, future-dated circulars, stale FAQs,
-  stale handbooks and a stale benefits summary. Legitimate version updates
-  are included as negative controls.
-\end{itemize}
+We placed specific signals inside the corpus to test if systems could catch
+them. Some events leave clear traces in the data. On April 1, 2026, hybrid
+office days moved from two to three. That led to more hybrid tickets and
+grievances, and exit sentiment turned more negative. Moving to a new expense
+module also increased reimbursement volumes and resolution times. We also planted
+twelve conflicts. These include an internal clash in India's sick leave
+policy, future-dated circulars, and stale FAQs, handbooks, and a benefits
+summary. Normal version updates sit alongside them as negative controls. They
+check that a system does not flag routine changes as problems.
 
 \paragraph{Tiers and shortcut control.}
 The tiers are nested (Table~\ref{tab:corpus}). Five documents that
@@ -1581,50 +1518,27 @@ $\alpha=0.05$:
   \item \emph{H2, local questions:} a non-inferiority test that passes when
   the lower bound of the 95\% interval of the difference is above $-0.05$.
 \end{itemize}
-Holm's correction is applied within each hypothesis. Confidence intervals are
-percentile bootstraps over questions (2{,}000 resamples, seed 42).
+Holm's correction is applied within each hypothesis. 
+Confidence intervals use percentile bootstraps over questions. We use 2,000 resamples with seed 42.
 
 \paragraph{Judge calibration.}
-The threshold of the BGE reranker relevance judge was chosen on a
-development split (odd question ids) and evaluated on the held-out even ids.
-A threshold of 0.05 gave held-out recall 0.834 and evidence F1 0.491.
+The BGE reranker relevance judge threshold was selected on a development split. 
+We used odd question IDs for this. The threshold was then evaluated on the held-out even IDs.
 
 \section{Cost, Governance and Observability Instrumentation}
 \label{sec:instrumentation}
 
 \paragraph{Cost.}
-Every LLM call is counted by role: prompt and completion tokens, calls, and
-prompt-cache reads and writes for API providers. The counts are stored with
-each answer in \texttt{answers.csv}. Context tokens for retrieval and
-long-context methods are counted with \texttt{tiktoken cl100k\_base}. All
-experiments ran on local open-weight models, so the marginal monetary cost
-was zero and cost is reported in tokens and wall-clock time.
+Every LLM call is tracked by role. This includes prompt and completion tokens, calls, and cache reads and writes. The counts are stored in \texttt{answers.csv}. Context tokens use \texttt{tiktoken} (\texttt{cl100k\_base}) for counting. Experiments used local open-weight models, so the monetary cost was zero. We report cost in tokens and wall-clock time.
 
 \paragraph{Traces.}
-Every answer returns a trace with:
-\begin{itemize}
-  \item the plan;
-  \item the scopes searched and the coverage rounds;
-  \item the retrieved chunk ids;
-  \item the evidence records with their spans;
-  \item the computation mode and, for estimates, the sample size, strata and
-  intervals;
-  \item the verification report: completeness, conflicts, unverified numbers
-  and the NLI verdicts.
-\end{itemize}
-Run configurations (model per role, components, index, seeds) are written
-next to the results in \path{run_config.json} and
-\path{answers_config.json}.
+Each answer returns a trace. The trace includes the plan, search rounds, and coverage rounds. It also shows retrieved chunk IDs and evidence records with spans. The computation mode is included, along with sample size and intervals for estimates. The verification report covers completeness, conflicts, unverified numbers, and NLI verdicts.
+
+\paragraph{Run configurations.}
+These are written next to the results in \texttt{run\_config.json} and \texttt{answers\_config.json}.
 
 \paragraph{Governance controls.}
-\begin{itemize}
-  \item Answers cite their evidence.
-  \item Estimates are labelled as such and carry intervals.
-  \item Numbers that cannot be traced to evidence are flagged, not silently
-  shown.
-  \item Conflicts between documents are reported, not resolved silently.
-  \item Self-hosting keeps documents on the organisation's own hardware.
-\end{itemize}
+Answers cite their evidence. Estimates are labeled and include intervals. Numbers without evidence are flagged rather than shown silently. Conflicts between documents are reported, not hidden. Self-hosting keeps documents on the organisation's own hardware.
 
 \section{Threats to Validity}
 \label{sec:threats}
@@ -1701,194 +1615,281 @@ next to the results in \path{run_config.json} and
 
 \section{Development Environment and Reproducibility}
 \label{sec:impl-env}
+\label{sec:development-environment}
 
-\paragraph{Code.}
-LensRAG is a Python 3.13 package with the following layout:
-\begin{itemize}
-  \item \texttt{lensrag/}: chunking, retrieval, planning, aggregation,
-  estimation and evaluation;
-  \item \texttt{lensrag/full/}: the LLM pipeline, providers, model routing
-  and the local components;
-  \item \texttt{lensrag/domains/}: YAML domain configurations;
-  \item \texttt{tests/}: 159 unit tests;
-  \item \texttt{RUN\_EXPERIMENT.sh}: runs the whole experiment.
-\end{itemize}
+\paragraph{Code organisation:}
+LensRAG is implemented as a Python 3.13 package. The \texttt{lensrag/}
+directory contains the components for document chunking, retrieval, query
+planning, aggregation, estimation, and evaluation. The \texttt{lensrag/full/}
+directory contains the language model pipeline, provider integrations, model
+routing, and components that run locally. Domain-specific YAML configurations
+are stored in \texttt{lensrag/domains/}. The \texttt{tests/} directory contains
+159 unit tests, and \texttt{RUN\_EXPERIMENT.sh} runs the full experiment.
 
-\paragraph{Running the experiment.}
-One command reproduces every result:
-\begin{lstlisting}[language=bash,caption={Reproducing the experiment.},label={lst:run}]
+\paragraph{Reproducing the experiments:}
+Listing~\ref{lst:reproduce-experiment} runs the full experiment.
+
+\begin{lstlisting}[
+    language=bash,
+    basicstyle=\small\ttfamily,
+    breaklines=true,
+    caption={Running the full experiment},
+    label={lst:reproduce-experiment}
+]
 LENSRAG_LLM_STACK=local-qwen bash RUN_EXPERIMENT.sh
 \end{lstlisting}
-The script runs in four stages, writing everything to one \texttt{results/}
-folder:
-\begin{enumerate}
-  \item the retrieval benchmark on tiers S, M and L;
-  \item building the tier-L index if it is missing;
-  \item answering the tier-L questions;
-  \item the H1--H3 analysis and its LaTeX tables.
-\end{enumerate}
-Answers are saved after each question, so an interrupted run resumes where it
-stopped. The seed is 42 throughout.
 
-The fast profile needs the record labels once, then runs the questions:
-\begin{lstlisting}[language=bash,caption={Fast profile.},label={lst:fast}]
-python -m lensrag.cli label-records --index-dir artifacts/index_L_bge-m3 \
-    --llm-stack local-qwen-14b
-LENSRAG_FAST=1 LENSRAG_TORCH_DEVICE=cpu python -m lensrag.cli answers \
-    --tier L --index-dir artifacts/index_L_bge-m3 --methods lensrag \
-    --llm-stack local-qwen-14b --output results/fast_run_v3
+The script first benchmarks retrieval on corpus tiers S, M, and L. It then
+builds the tier L index if one does not already exist, runs the tier L question
+set, and analyses the results for hypotheses H1--H3. The script writes the
+outputs, including the \LaTeX{} tables, to a single \texttt{results/}
+directory. It saves each answer as soon as the question is completed, so an
+interrupted run can resume from the last saved answer. The experiments use a
+fixed random seed of 42.
+
+The fast profile generates record labels once before running the question set.
+Listing~\ref{lst:fast-profile} labels the records and then runs LensRAG on tier L
+using Qwen2.5-14B-Instruct.
+
+\begin{lstlisting}[
+    language=bash,
+    basicstyle=\small\ttfamily,
+    breaklines=true,
+    caption={Running the fast profile},
+    label={lst:fast-profile}
+]
+python -m lensrag.cli label-records \
+  --index-dir artifacts/index_L_bge-m3 \
+  --llm-stack local-qwen-14b
+
+LENSRAG_FAST=1 LENSRAG_TORCH_DEVICE=cpu \
+  python -m lensrag.cli answers \
+  --tier L \
+  --index-dir artifacts/index_L_bge-m3 \
+  --methods lensrag \
+  --llm-stack local-qwen-14b \
+  --output results/fast_run_v3
 \end{lstlisting}
 
-\paragraph{Hardware and serving.}
-The experiments ran on an Apple-silicon Mac (M4 Max) with 36\,GB of unified
-memory, on 21--23 November 2026. LLMs were served by Ollama with a
-32k-token context. The other models ran in PyTorch through
-sentence-transformers, transformers and spaCy.
+\paragraph{Hardware and model serving:}
+The experiments ran from 21 to 23 November 2026 on an Apple M4 Max Mac with
+36\,GB of unified memory. Ollama served the language models with a
+32,000-token context window. The other components ran locally using PyTorch
+and the \texttt{sentence-transformers}, \texttt{transformers}, and spaCy
+libraries.
 
-For the fast profile, only the 14B model is loaded, so no time is lost
-swapping models: the 32B and 14B models do not fit in memory together, and a
-quality-stack run spent about five seconds on each of 1{,}004 model swaps. Ollama was started with
-four parallel slots, flash attention and an 8-bit key--value cache
-(\texttt{OLLAMA\_NUM\_PARALLEL=4}, \texttt{OLLAMA\_FLASH\_ATTENTION=1},
-\texttt{OLLAMA\_KV\_CACHE\_TYPE=q8\_0}), which fits four 32k contexts beside
-the model in 22\,GB. Four parallel requests generate 89 tokens per second
-in total against 36 for one. The PyTorch models were kept on the CPU
-(\texttt{LENSRAG\_TORCH\_DEVICE=cpu}) to leave the GPU to the LLM.
+The fast profile keeps only the 14B model loaded, which eliminates model
+swaps. The 14B and 32B models could not fit in memory at the same time. In one
+quality-stack run, the system swapped models 1,004 times, taking about five
+seconds per swap.
+
+Ollama was configured with four parallel request slots, Flash Attention, and
+an 8-bit key--value cache using \texttt{OLLAMA\_NUM\_PARALLEL=4},
+\texttt{OLLAMA\_FLASH\_ATTENTION=1}, and
+\texttt{OLLAMA\_KV\_CACHE\_TYPE=q8\_0}. This configuration fit the 14B model
+and four 32,000-token contexts in 22\,GB. Four concurrent requests achieved a
+combined throughput of 89 tokens per second, compared with 36 tokens per
+second for a single request. The PyTorch models ran on the CPU to keep the
+GPU available for the language model.
+
+\paragraph{Models used in the experiments:}
+Table~\ref{tab:experimental-models} lists the model assignments for the
+quality stack and the fast profile. These models run locally and have openly
+available weights.
 
 \begin{table}[htbp]
-\centering\small
-\caption[Models used in the experiments]{Models used in the experiments: the routed \texttt{local-qwen}
-stack and the single-model \texttt{local-qwen-14b} stack of the fast
-profile. All are open-weight and run locally.}
-\label{tab:used-models}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.2cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{3.6cm}@{}}
-\toprule
-Role & Model & Used in \\
-\midrule
-Classify & Qwen2.5-3B-Instruct & quality-stack runs \\
-Extract, map, verify & Qwen2.5-14B-Instruct & quality-stack runs \\
-Reduce, answer, first baseline & Qwen2.5-32B-Instruct & quality-stack runs \\
-Every LLM role, record labels, second baseline & Qwen2.5-14B-Instruct & fast profile \\
-Dense embeddings & BAAI/bge-m3 & all runs \\
-Relevance judge / reranker & BAAI/bge-reranker-v2-m3 & retrieval run; local path of later answer runs \\
-Entity NER & spaCy \texttt{en\_core\_web\_sm} 3.8 & later answer runs \\
-NLI verification & cross-encoder/nli-deberta-v3-large & later answer runs (verification report only) \\
-Sentiment soft labels & cardiffnlp/twitter-roberta-base-sentiment-latest & implemented; not used by the fast profile \\
-\bottomrule
-\end{tabularx}
+    \centering
+    \small
+    \caption{Model assignments for the quality stack and fast profile}
+    \label{tab:experimental-models}
+    \begin{tabularx}{\linewidth}{@{}p{0.24\linewidth}p{0.35\linewidth}X@{}}
+        \toprule
+        \textbf{Role} & \textbf{Model} & \textbf{Use in the experiments} \\
+        \midrule
+        Question classification
+            & Qwen2.5-3B-Instruct
+            & Quality-stack runs \\
+        Evidence extraction, map steps, and verification
+            & Qwen2.5-14B-Instruct
+            & Quality-stack runs \\
+        Reduce steps and answer generation
+            & Qwen2.5-32B-Instruct
+            & Quality-stack runs and the first baseline \\
+        All language model tasks and record labelling
+            & Qwen2.5-14B-Instruct
+            & Fast profile and the second baseline \\
+        Dense embeddings
+            & \texttt{BAAI/bge-m3}
+            & All runs \\
+        Relevance scoring and reranking
+            & \texttt{BAAI/bge-reranker-v2-m3}
+            & Retrieval benchmark and the local-question path in later
+              answer runs \\
+        Named entity recognition
+            & spaCy \texttt{en\_core\_web\_sm} 3.8
+            & Later answer runs \\
+        Natural language inference (NLI)
+            & \texttt{cross-encoder/}\allowbreak\texttt{nli-deberta-v3-large}
+            & Verification reports in later answer runs \\
+        Sentiment labelling
+            & \texttt{cardiffnlp/}\allowbreak
+              \texttt{twitter-roberta-}\allowbreak
+              \texttt{base-sentiment-latest}
+            & Implemented in the pipeline and omitted from the fast profile \\
+        \bottomrule
+    \end{tabularx}
 \end{table}
 
-\paragraph{Departures from the candidate models.}
-Table~\ref{tab:used-models} differs from Table~\ref{tab:models} in two ways.
-\begin{itemize}
-  \item \emph{Smaller strong models.} The 70B-class models do not fit in
-  36\,GB, so the strong roles use Qwen2.5-32B.
-  \item \emph{Components missing from the answer run.} The run set its model
-  stack through an environment variable. The LLM client read that variable,
-  but the pipeline configuration did not. The answer run therefore used the
-  routed Qwen models and the BGE-M3 index, but not the reranker, NER, NLI or
-  sentiment components, and the \texttt{rag\_topk} baseline used TF-IDF
-  rather than BGE-M3 for its dense half.
-\end{itemize}
-The retrieval benchmark passed its models explicitly and is unaffected. The
-fault has since been fixed and covered by a test. The later answer runs (the
-quality stack after fixes and the fast profile) load all four components,
-and the baseline was re-run with BGE-M3. The separate effect of each
-component on answer accuracy is not measured in this report.
+\paragraph{Differences from the candidate configuration:}
+The experimental configuration differed from the candidate setup in
+Table~3.1 in two ways. First, the 70B-class models exceeded the available
+36\,GB of memory, so the experiments used Qwen2.5-32B-Instruct for tasks
+assigned to the largest model in the quality stack.
 
-\section{Key Components}
+Second, the initial answer run selected its model stack through an environment
+variable that the language model client read correctly. The pipeline
+configuration did not read that setting, so the run used the routed Qwen
+models and the BGE-M3 index while omitting the reranker, named entity
+recognition, NLI, and sentiment components. The \texttt{rag\_topk} baseline
+also used TF-IDF in place of BGE-M3 for the similarity component of its
+hybrid retriever.
+
+The retrieval benchmark received its model settings explicitly and was
+unaffected. The configuration issue was fixed and covered by a test. Later
+quality-stack and fast-profile answer runs loaded all four components, with
+sentiment labelling unused in the fast profile. The baseline was also rerun
+with BGE-M3. The experiments did not measure each component's individual
+effect on answer accuracy.
+\section{Key components}
 \label{sec:components}
 
-\paragraph{Computing in code, not in the LLM.}
-The extraction prompt asks only for records with a verbatim span. Every
-number in a Mode A answer is computed from those records by a function such
-as \path{aggregate_records}, so a wrong total can always be traced to a
-wrong or missing record rather than to LLM arithmetic.
+\paragraph{Mode A exact and deterministic answer estimation:}
+It estimates answers for questions whose answers are exact and deterministic. The questions whose answers are exact and deterministic are classified as model A questions.The extraction prompt asks the language model to return structured records, each backed by a verbatim excerpt from the source document. Functions such as \path{aggregate_records} calculates every number in the Mode A answer. If a aggregated results is incorrect, then the underlying records can be checked to debug for incorrect or missing entries.
 
-\paragraph{Answers read from the estimate.}
-In a first version, the answer model was asked to restate Mode B estimates in
-the gold format. The 3B--32B models often replied ``unsupported'' even when
-an estimate existed. In one case the estimate (3.43) equalled the gold value.
-Mode B answers are now read directly from the estimate object, which returns
-a count or a share as the question asks.
+\paragraph{Mode B --- Probabilistic answer estimation:}
+This component estimates the answers for questions with non-deterministic answers.
+LensRAG uses Mode B when processing all the evidence is impractical
+or when uncertainty in the labels makes an exact answer unreliable.
 
-\paragraph{Checking the model's query before it runs.}
-On the record-field path the 14B model often wrote plausible but wrong
-queries: a filter on an assignee field whose only matching word was
-``helpdesk'', which every value contains; a promoter range written as a
-filter rather than as the share's condition; a grouping by ``month'' that
-is not a field. Each was handled by a generic check rather than a better
-prompt: filter values must match the question by their distinctive words or
-be a listed value; a numeric list of consecutive values becomes a range; a
-condition repeated as a filter is removed; grouping words map to the entity
-or period scopes. Together with answers written in code from the computed
-result, these checks raised global exact match from 0.52 to 0.73
-(Table~\ref{tab:steps}).
-
-\paragraph{Parallel calls and token accounting.}
-Within a retrieval round the scopes' pages are judged concurrently, as are
-the scopes of a Mode C map step. Token usage was first counted as the
-difference of a client's running totals before and after a call, which
-double-counts when calls overlap. Each client now records its own call's
-usage per thread.
-
-\paragraph{Index-time conflict scan.}
-At question time a conflict is visible only when every document that states
-the fact is retrieved together. The scan (\texttt{lensrag/conflict\_scan.py})
-looks for conflicts in the table facts instead, once, after the index is
-loaded. The domain configuration names the document types that state policy
-(manual chapters), the types that change it (circulars) and the types that
-restate it (FAQs, handbooks, benefits summaries). The scan reports four kinds:
 \begin{itemize}
-  \item \emph{version change}: a manual chapter states a different number in
-  different versions;
-  \item \emph{pending update}: an announced circular changes a number the
-  current manual states;
-  \item \emph{unapplied update}: an in-force circular changed a number that
-  the current manual still states;
-  \item \emph{stale restatement}: a restating document disagrees with the
-  current manual or with an in-force circular.
+    \item \textbf{Large volumes of evidence.}
+    For a question about 6,000 helpdesk tickets, LensRAG draws a random
+    sample from each relevant entity. This approach is called
+    \emph{stratified sampling}. The language model extracts information
+    from or labels the sampled tickets. The code then calculates the
+    estimate and its confidence interval, such as a Wilson interval
+    for a proportion or a bootstrap interval for a mean.
+
+    \item \textbf{Uncertain labels.}
+    Some labels depend on the language model's judgment, such as whether
+    a complaint concerns hybrid work or whether an exit comment expresses
+    negative sentiment. LensRAG labels each record multiple times or asks
+    the model to assign a probability to each label. The code uses this
+    information to calculate expected counts that reflect uncertainty
+    in the labels.
 \end{itemize}
-Facts are matched within the same country (or company-wide) and the same
-kind of unit. Matching on embedded row labels alone was too weak: a
-circular's ``Earned leave increase'' and the manual's ``Paid annual leave''
-are about 0.6--0.7 apart. So for each circular or restating fact the 14B model
-picks, from its five nearest candidates, the row that states the same
-entitlement, if any: one call per fact, 757 calls in about 16 minutes. Each
-flag also names the value that applies: an in-force circular, then the
-current manual; a restating document never wins.
 
-\paragraph{Repetition aborts.}
-Under greedy decoding, Qwen models occasionally fall into a repetition loop,
-which Ollama aborts. Because the decoding is deterministic, a plain retry
-repeats the failure. The client therefore retries once with temperature 0.4
-and a frequency penalty, and only for this error.
+Table~\ref{tab:mode-b-examples} illustrates the output using fictional
+numbers.
 
-\paragraph{Premises for NLI.}
-NLI models read Markdown tables poorly, and chunks are longer than their
-512-token input. The verifier therefore builds a short premise for each
-claim: the context header (scope, version, entities) plus the four lines most
-similar to the claim, with table rows rewritten as sentences. On a worked
-example, a true claim about German leave went from ``unsupported'' to
-entailed (0.997), and a false claim was contradicted (0.998).
+\begin{table}[htbp]
+    \centering
+    \caption{Illustrative Mode B estimates}
+    \label{tab:mode-b-examples}
+    \begin{tabularx}{\linewidth}{@{}p{0.34\linewidth}X@{}}
+        \toprule
+        \textbf{Question} & \textbf{Estimated result} \\
+        \midrule
+        What share of 2026 grievances concerned hybrid work?
+        & An estimated 31\% (95\% confidence interval: 27--36\%),
+          based on a stratified sample of 400 out of 1,697 grievances. \\
+        \addlinespace
+        Did exit sentiment become more negative after April 2026?
+        & The estimated share of negative responses rose from 35\% to
+          54\%, an increase of 19 percentage points (95\% confidence
+          interval: +11 to +27 percentage points). The estimate uses
+          labels averaged across three labelling passes. \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+The code calculates every estimate, and the system reports it with the
+sample size and confidence interval. LensRAG uses Mode A when the full
+dataset is small enough to process and the available evidence supports
+an exact calculation. Sampling is reserved for cases where processing
+the full dataset is impractical.
+
+\paragraph{Query validation:}
+When generating queries over structured records, the 14B model sometimes produced queries that looked plausible but did not reflect the question. For example, it used “helpdesk” to filter an assignee field even though every assignee value contained that word. It also treated a range of promoter scores as a filter over all records when the range should have defined which records counted toward the share. In another case, it tried to group records by “month,” which was absent from the record fields.
+The system checks these queries before running them. A filter value must match distinctive words in the question or be a listed value. Consecutive numeric values are converted into a range. If a condition used to calculate a share also appears as a filter, the duplicate filter is removed. Grouping terms are mapped to the appropriate entity or time period. Together with generating answers directly from computed results, these checks increased exact-match accuracy on corpus-level questions from 52\% to 73\%
+
+\paragraph{Tracking token usage:}
+Within each retrieval round, the system evaluates the pages returned for different scopes concurrently. It also processes scopes in parallel during the Mode C map step. The original token accounting measured the change in a client’s cumulative token count before and after each call. Overlapping calls could therefore count the same tokens more than once. Each client now records token usage separately for each call in the thread that made it.
+
+\paragraph{Policy conflict detection:}
+Detects the policy conflict at indexing stage.
+During question answering, the system can detect a conflict only if it
+retrieves all documents that state the relevant fact together. To find
+conflicts independently of any question, \texttt{lensrag/conflict\_scan.py}
+scans facts extracted from tables once after the index is loaded. The
+domain configuration identifies which documents establish policy, such as
+manual chapters, which amend it, such as circulars, and which restate it,
+such as FAQs, handbooks, and benefits summaries. The scan flags four kinds
+of conflict.
+
+\begin{itemize}
+    \item \textbf{Version change.} Different versions of the same manual
+    chapter give different values.
+
+    \item \textbf{Pending update.} An announced circular will change a
+    value listed in the current manual.
+
+    \item \textbf{Unapplied update.} A circular already in force has
+    changed a value that the current manual still reports.
+
+    \item \textbf{Stale restatement.} A document that repeats a policy
+    gives a value that differs from the current manual or an in-force
+    circular.
+\end{itemize}
+
+The scan compares facts with the same scope and unit type. Country-specific
+facts are matched within the same country, and company-wide facts are
+matched with other company-wide facts. Row-label embeddings alone were too
+weak to identify equivalent entitlements reliably. For example, a circular
+might use ``Earned leave increase'' for an entitlement the manual calls
+``Paid annual leave.'' For each fact from a circular or a restating
+document, the 14B model reviews the five closest candidate rows and
+selects the one that describes the same entitlement, if a match exists.
+The scan makes one model call per fact. The 757 calls took about 16 minutes.
+
+Each flag identifies the value that applies. An in-force circular takes
+precedence. If no applicable circular is in force, the current manual
+governs. FAQs, handbooks, and other restating documents cannot override
+either source.
+
+
+\paragraph{Monitoring repetition loops:}
+This component enables the LensRAG question answering system to recover from a text repetition loop. 
+Under greedy decoding, Qwen models occasionally repeat text until Ollama stops generation. Because greedy decoding is deterministic, a retry with the same settings reproduces the failure. For this specific error, the client retries once with a temperature of 0.4 and a frequency penalty.
+
+\paragraph{Generation of Natural language inference evidences:}
+It prepares the evidence for natural language inference.
+The natural language inference (NLI) model has a 512-token input limit and can struggle to interpret Markdown tables. For each claim, the verifier builds a short premise from the context header, which specifies the scope, version, and entities, and the four lines most similar to the claim. If a selected line is a table row, the verifier rewrites it as a sentence. In a worked example about German leave, a true claim initially marked “unsupported” was classified as entailed with a score of 0.997. The verifier classified a false claim as contradicted with a score of 0.998.
 
 \section{Deployment}
 \label{sec:deployment}
 
-LensRAG runs as a command-line tool (\texttt{lensrag.cli ask}) over a
-persisted ChromaDB index. Provider selection is by environment variable:
+\texttt{lensrag.cli} is a command line tool to ask questions to LensRAG. The LensRAG Provider selections below are by environment variable:
 \begin{itemize}
   \item Claude via the Anthropic API, with prompt caching and model
   fallbacks;
   \item any OpenAI-compatible endpoint;
   \item a local Ollama server.
 \end{itemize}
-A self-hosted deployment of the fast profile needs about 22\,GB of
-accelerator memory: the 14B model with four 32k-token parallel slots. The
-quality stack needs room for the 32B model as well. The documents never
-leave the machine. The record labels are built once per corpus and must be
-rebuilt when record logs change.
-Production concerns (autoscaling, monitoring, rollback) are out of scope
+Upon delpoyment the LensRAG connects with the provder endpoint and communicates with the Ollama server in the backend. 
+A self-hosted deployment of the fast profile will need about 22\,GB of
+accelerator memory to run the LensRAG model with 14B  parameters with four parallel channels each with the token ingestion capacity of 32k. The documents never leave the machine. The record labels are built once per corpus during indexing stage and must be
+rebuilt every time when record logs are changed. The Production related parameters such as autoscaling, monitoring, rollback are out of scope of this research. The primary objective of this research is to optimize the retrieval stage of the answering process using RAG.
 (Section~\ref{sec:scope}).
 
 \chapter{Results}
@@ -1897,13 +1898,12 @@ Production concerns (autoscaling, monitoring, rollback) are out of scope
 \section{Main Findings}
 \label{sec:findings}
 
-Table~\ref{tab:main} summarises the retrieval-level results on tier L, the
-largest corpus, where the differences between methods are greatest.
-Table~\ref{tab:answers} gives the answer-level results.
+Table~\ref{tab:main} summarizes the results of the retrieval stage on large corpus (L), where the differences between methods are greatest.
+Table~\ref{tab:answers} gives the answering stage results.
 
 \begin{table}[htbp]
 \centering\small
-\caption{Retrieval-level results on tier L (global questions). Best value per
+\caption{Retrieval stage results on large corpus (global questions). Best value per
 column in bold.}
 \label{tab:main}
 \begin{tabular}{@{}lrrr@{}}
